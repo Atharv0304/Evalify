@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Select Difficulty - Practice</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 1100px;
+        }
+        
+        .page-header {
+            text-align: center;
+            color: #fff;
+            margin-bottom: 50px;
+        }
+        
+        .page-header h1 {
+            font-size: 42px;
+            font-weight: bold;
+        }
+        
+        .difficulty-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .difficulty-card {
+            background: #fff;
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            position: relative;
+        }
+        
+        .difficulty-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+        }
+        
+        .difficulty-card.selected {
+            border: 4px solid #fff;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        .difficulty-card.easy {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            color: #fff;
+        }
+        
+        .difficulty-card.medium {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            color: #fff;
+        }
+        
+        .difficulty-card.hard {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: #fff;
+        }
+        
+        .difficulty-icon {
+            font-size: 70px;
+            margin-bottom: 20px;
+        }
+        
+        .difficulty-card h2 {
+            font-size: 32px;
+            margin-bottom: 15px;
+        }
+        
+        .difficulty-card p {
+            font-size: 16px;
+            opacity: 0.9;
+            margin-bottom: 20px;
+        }
+        
+        .difficulty-features {
+            text-align: left;
+            margin: 20px 0;
+        }
+        
+        .difficulty-features li {
+            margin: 10px 0;
+            font-size: 14px;
+        }
+        
+        .check-badge {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #fff;
+            color: #2ecc71;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        
+        .difficulty-card.selected .check-badge {
+            display: flex;
+        }
+        
+        .btn-next {
+            background: #fff;
+            color: #667eea;
+            border: none;
+            padding: 15px 50px;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-next:hover:not(:disabled) {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+        }
+        
+        .btn-next:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="page-header">
+            <h1>Select Difficulty Level</h1>
+            <p>Choose the difficulty that matches your skill level</p>
+        </div>
+        
+        <div class="difficulty-grid">
+            <div class="difficulty-card easy" onclick="selectDifficulty('EASY', this)">
+                <div class="check-badge"><i class="fas fa-check"></i></div>
+                <div class="difficulty-icon">🟢</div>
+                <h2>Easy</h2>
+                <p>Perfect for beginners</p>
+                <ul class="difficulty-features">
+                    <li>✓ Basic concepts</li>
+                    <li>✓ Simple syntax questions</li>
+                    <li>✓ Fundamental topics</li>
+                    <li>✓ Clear explanations</li>
+                </ul>
+            </div>
+            
+            <div class="difficulty-card medium" onclick="selectDifficulty('MEDIUM', this)">
+                <div class="check-badge"><i class="fas fa-check"></i></div>
+                <div class="difficulty-icon">🟡</div>
+                <h2>Medium</h2>
+                <p>For intermediate learners</p>
+                <ul class="difficulty-features">
+                    <li>✓ Output-based questions</li>
+                    <li>✓ Logic & reasoning</li>
+                    <li>✓ Real-world scenarios</li>
+                    <li>✓ Moderate complexity</li>
+                </ul>
+            </div>
+            
+            <div class="difficulty-card hard" onclick="selectDifficulty('HARD', this)">
+                <div class="check-badge"><i class="fas fa-check"></i></div>
+                <div class="difficulty-icon">🔴</div>
+                <h2>Hard</h2>
+                <p>Challenge yourself</p>
+                <ul class="difficulty-features">
+                    <li>✓ Code tracing</li>
+                    <li>✓ Tricky scenarios</li>
+                    <li>✓ Advanced concepts</li>
+                    <li>✓ Interview-level</li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="text-center">
+            <button class="btn-next" id="nextBtn" onclick="goToQuestionCount()" disabled>
+                Next: Select Question Count →
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let selectedDifficulty = null;
+        
+        function selectDifficulty(difficulty, cardElement) {
+            selectedDifficulty = difficulty;
+            
+            // Remove selected class from all cards
+            document.querySelectorAll('.difficulty-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            
+            // Add selected class to clicked card
+            cardElement.classList.add('selected');
+            
+            // Enable next button
+            document.getElementById('nextBtn').disabled = false;
+        }
+        
+        function goToQuestionCount() {
+            if (selectedDifficulty) {
+                sessionStorage.setItem('selectedDifficulty', selectedDifficulty);
+                window.location.href = '/practice/programming/question-count';
+            }
+        }
+    </script>
+</body>
+</html>

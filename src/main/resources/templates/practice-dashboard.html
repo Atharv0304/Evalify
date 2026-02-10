@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Practice Dashboard - Online Exam System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/"><i class="fas fa-graduation-cap"></i> Online Exam System</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="/exams">Exams</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/practice">Practice</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="/practice-dashboard">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#" onclick="logout()">Logout</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-5">
+        <h2 class="text-center mb-4"><i class="fas fa-chart-line"></i> Practice Analytics Dashboard</h2>
+
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6 class="text-muted">Total Attempts</h6>
+                        <h2 id="totalAttempts">0</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6 class="text-muted">Correct Answers</h6>
+                        <h2 id="totalCorrect" class="text-success">0</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6 class="text-muted">Wrong Answers</h6>
+                        <h2 id="totalWrong" class="text-danger">0</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6 class="text-muted">Overall Accuracy</h6>
+                        <h2 id="overallAccuracy" class="text-primary">0%</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-danger text-white">
+                        <h5><i class="fas fa-exclamation-triangle"></i> Weak Areas</h5>
+                    </div>
+                    <div class="card-body">
+                        <ul id="weakAreas" class="list-group"></ul>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5><i class="fas fa-trophy"></i> Strong Areas</h5>
+                    </div>
+                    <div class="card-body">
+                        <ul id="strongAreas" class="list-group"></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Accuracy by Language</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="languageChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Performance Overview</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="performanceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.href = '/login';
+        }
+
+        async function loadAnalytics() {
+            try {
+                const response = await fetch('http://localhost:8081/api/practice/analytics', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    document.getElementById('totalAttempts').textContent = data.totalAttempts;
+                    document.getElementById('totalCorrect').textContent = data.totalCorrect;
+                    document.getElementById('totalWrong').textContent = data.totalWrong;
+                    document.getElementById('overallAccuracy').textContent = data.overallAccuracy.toFixed(2) + '%';
+
+                    displayWeakAreas(data.weakAreas);
+                    displayStrongAreas(data.strongAreas);
+                    createCharts(data.allAnalytics);
+                }
+            } catch (error) {
+                console.error('Error loading analytics:', error);
+            }
+        }
+
+        function displayWeakAreas(areas) {
+            const list = document.getElementById('weakAreas');
+            list.innerHTML = areas.map(area => 
+                `<li class="list-group-item d-flex justify-content-between">
+                    <span>${area.language} - ${area.level}</span>
+                    <span class="badge bg-danger">${area.accuracy.toFixed(2)}%</span>
+                </li>`
+            ).join('');
+        }
+
+        function displayStrongAreas(areas) {
+            const list = document.getElementById('strongAreas');
+            list.innerHTML = areas.map(area => 
+                `<li class="list-group-item d-flex justify-content-between">
+                    <span>${area.language} - ${area.level}</span>
+                    <span class="badge bg-success">${area.accuracy.toFixed(2)}%</span>
+                </li>`
+            ).join('');
+        }
+
+        function createCharts(analytics) {
+            const languages = [...new Set(analytics.map(a => a.language))];
+            const accuracies = languages.map(lang => {
+                const langData = analytics.filter(a => a.language === lang);
+                const avg = langData.reduce((sum, a) => sum + a.accuracyPercentage, 0) / langData.length;
+                return avg;
+            });
+
+            new Chart(document.getElementById('languageChart'), {
+                type: 'bar',
+                data: {
+                    labels: languages,
+                    datasets: [{
+                        label: 'Accuracy %',
+                        data: accuracies,
+                        backgroundColor: ['#dc3545', '#0d6efd', '#ffc107', '#17a2b8']
+                    }]
+                },
+                options: { scales: { y: { beginAtZero: true, max: 100 } } }
+            });
+
+            new Chart(document.getElementById('performanceChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Correct', 'Wrong'],
+                    datasets: [{
+                        data: [
+                            analytics.reduce((sum, a) => sum + a.correctAnswers, 0),
+                            analytics.reduce((sum, a) => sum + a.wrongAnswers, 0)
+                        ],
+                        backgroundColor: ['#28a745', '#dc3545']
+                    }]
+                }
+            });
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = '/login';
+        }
+
+        loadAnalytics();
+    </script>
+</body>
+</html>

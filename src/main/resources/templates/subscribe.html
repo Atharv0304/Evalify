@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subscribe - Test Creator</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/"><i class="fas fa-graduation-cap"></i> Online Exam System</a>
+        </div>
+    </nav>
+
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="card shadow">
+                    <div class="card-header bg-primary text-white text-center">
+                        <h3><i class="fas fa-crown"></i> Test Creator Subscription</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="text-center mb-4">
+                            <h1 class="display-4">₹500</h1>
+                            <p class="text-muted">Per Year</p>
+                        </div>
+
+                        <ul class="list-group mb-4">
+                            <li class="list-group-item"><i class="fas fa-check text-success"></i> Create unlimited exams</li>
+                            <li class="list-group-item"><i class="fas fa-check text-success"></i> Add unlimited questions</li>
+                            <li class="list-group-item"><i class="fas fa-check text-success"></i> Invite candidates via email</li>
+                            <li class="list-group-item"><i class="fas fa-check text-success"></i> View detailed analytics</li>
+                            <li class="list-group-item"><i class="fas fa-check text-success"></i> Export results to PDF</li>
+                        </ul>
+
+                        <button id="subscribeBtn" class="btn btn-primary btn-lg w-100" onclick="initiatePayment()">
+                            <i class="fas fa-credit-card"></i> Subscribe Now
+                        </button>
+
+                        <div id="subscriptionStatus" class="mt-3"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.href = '/login';
+        }
+
+        async function checkSubscription() {
+            try {
+                const response = await fetch('http://localhost:8081/api/payment/subscription-status', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await response.json();
+
+                if (data.hasSubscription) {
+                    document.getElementById('subscriptionStatus').innerHTML = 
+                        `<div class="alert alert-success">
+                            <i class="fas fa-check-circle"></i> You already have an active subscription until ${new Date(data.endDate).toLocaleDateString()}
+                        </div>`;
+                    document.getElementById('subscribeBtn').disabled = true;
+                }
+            } catch (error) {
+                console.error('Error checking subscription:', error);
+            }
+        }
+
+        async function initiatePayment() {
+            try {
+                const response = await fetch('http://localhost:8081/api/payment/create-order', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    const options = {
+                        key: data.keyId,
+                        amount: data.amount,
+                        currency: data.currency,
+                        order_id: data.orderId,
+                        name: 'Online Exam System',
+                        description: 'Test Creator Subscription',
+                        handler: function(response) {
+                            verifyPayment(response);
+                        },
+                        prefill: {
+                            email: 'user@example.com'
+                        },
+                        theme: { color: '#0d6efd' }
+                    };
+
+                    const razorpay = new Razorpay(options);
+                    razorpay.open();
+                } else {
+                    alert('Error creating order: ' + data.message);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Payment initiation failed');
+            }
+        }
+
+        async function verifyPayment(paymentData) {
+            try {
+                const response = await fetch('http://localhost:8081/api/payment/verify', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(paymentData)
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    alert('Payment successful! Your subscription is now active.');
+                    window.location.href = '/exams';
+                } else {
+                    alert('Payment verification failed: ' + data.message);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Payment verification failed');
+            }
+        }
+
+        checkSubscription();
+    </script>
+</body>
+</html>

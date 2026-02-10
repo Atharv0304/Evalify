@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Practice Question</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .question-container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        .progress-bar-container {
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            color: #fff;
+        }
+        
+        .progress {
+            height: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+        
+        .question-card {
+            background: #fff;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+        
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .question-meta {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .badge {
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .question-text {
+            font-size: 20px;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+        
+        .options-container {
+            margin-bottom: 30px;
+        }
+        
+        .option-card {
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .option-card:hover {
+            border-color: #667eea;
+            transform: translateX(5px);
+        }
+        
+        .option-card.selected {
+            background: #667eea;
+            color: #fff;
+            border-color: #667eea;
+        }
+        
+        .option-card.correct {
+            background: #2ecc71;
+            color: #fff;
+            border-color: #2ecc71;
+        }
+        
+        .option-card.wrong {
+            background: #e74c3c;
+            color: #fff;
+            border-color: #e74c3c;
+        }
+        
+        .option-card.disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+        
+        .feedback-box {
+            display: none;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .feedback-box.correct {
+            background: #d4edda;
+            border: 2px solid #2ecc71;
+            color: #155724;
+        }
+        
+        .feedback-box.wrong {
+            background: #f8d7da;
+            border: 2px solid #e74c3c;
+            color: #721c24;
+        }
+        
+        .explanation {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(0,0,0,0.1);
+        }
+        
+        .btn-submit {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-submit:hover:not(:disabled) {
+            transform: scale(1.05);
+        }
+        
+        .btn-submit:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .btn-next {
+            background: #2ecc71;
+            color: #fff;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: none;
+        }
+        
+        .btn-next:hover {
+            background: #27ae60;
+            transform: scale(1.05);
+        }
+        
+        .stats-box {
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+            padding: 20px;
+            color: #fff;
+            text-align: center;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <div class="question-container">
+        <div class="progress-bar-container">
+            <div class="d-flex justify-content-between">
+                <span>Question <span id="currentQ">1</span> of <span id="totalQ">10</span></span>
+                <span id="progressPercent">0%</span>
+            </div>
+            <div class="progress">
+                <div class="progress-bar bg-success" id="progressBar" style="width: 0%"></div>
+            </div>
+        </div>
+        
+        <div class="stats-box mb-3">
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-value" id="correctCount">0</div>
+                    <div class="stat-label">Correct</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="wrongCount">0</div>
+                    <div class="stat-label">Wrong</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="accuracy">0%</div>
+                    <div class="stat-label">Accuracy</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="question-card">
+            <div class="question-header">
+                <div class="question-meta">
+                    <span class="badge bg-primary" id="languageBadge"></span>
+                    <span class="badge bg-info" id="topicBadge"></span>
+                    <span class="badge bg-warning" id="difficultyBadge"></span>
+                </div>
+            </div>
+            
+            <div class="question-text" id="questionText">Loading question...</div>
+            
+            <div class="options-container" id="optionsContainer"></div>
+            
+            <div class="feedback-box" id="feedbackBox">
+                <h5 id="feedbackTitle"></h5>
+                <p id="feedbackMessage"></p>
+                <div class="explanation">
+                    <strong>Explanation:</strong>
+                    <p id="explanationText"></p>
+                </div>
+            </div>
+            
+            <div class="text-center">
+                <button class="btn-submit" id="submitBtn" onclick="submitAnswer()" disabled>
+                    Submit Answer
+                </button>
+                <button class="btn-next" id="nextBtn" onclick="nextQuestion()">
+                    Next Question →
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let sessionId = sessionStorage.getItem('practiceSessionId');
+        let currentIndex = 0;
+        let totalQuestions = parseInt(sessionStorage.getItem('totalQuestions'));
+        let selectedAnswer = null;
+        let correctAnswers = 0;
+        let wrongAnswers = 0;
+        let currentQuestion = null;
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            if (!sessionId) {
+                alert('No active practice session');
+                window.location.href = '/practice';
+                return;
+            }
+            
+            loadQuestion();
+        });
+        
+        async function loadQuestion() {
+            try {
+                const response = await fetch(`/api/practice/ai/question/${sessionId}/${currentIndex}`, {
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    }
+                });
+                
+                currentQuestion = await response.json();
+                displayQuestion(currentQuestion);
+            } catch (error) {
+                alert('Error loading question: ' + error.message);
+            }
+        }
+        
+        function displayQuestion(q) {
+            console.log('Question data:', q); // Debug log
+            
+            document.getElementById('currentQ').textContent = q.currentQuestion || 1;
+            document.getElementById('totalQ').textContent = q.totalQuestions || 10;
+            document.getElementById('languageBadge').textContent = q.language || 'N/A';
+            document.getElementById('topicBadge').textContent = q.topic || 'N/A';
+            document.getElementById('difficultyBadge').textContent = q.difficulty || 'N/A';
+            document.getElementById('questionText').textContent = q.questionText || 'Loading...';
+            
+            const progress = (currentIndex / totalQuestions) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+            document.getElementById('progressPercent').textContent = Math.round(progress) + '%';
+            
+            // Display options
+            const container = document.getElementById('optionsContainer');
+            container.innerHTML = '';
+            
+            console.log('Options:', q.optionA, q.optionB, q.optionC, q.optionD); // Debug log
+            
+            ['A', 'B', 'C', 'D'].forEach(option => {
+                const optionText = q['option' + option];
+                console.log(`Option ${option}:`, optionText); // Debug log
+                if (optionText && optionText.trim() !== '') {
+                    const card = document.createElement('div');
+                    card.className = 'option-card';
+                    card.innerHTML = `<strong>${option}.</strong> ${optionText}`;
+                    card.onclick = () => selectOption(option, card);
+                    container.appendChild(card);
+                }
+            });
+            
+            // Reset state
+            selectedAnswer = null;
+            document.getElementById('submitBtn').disabled = true;
+            document.getElementById('feedbackBox').style.display = 'none';
+            document.getElementById('nextBtn').style.display = 'none';
+        }
+        
+        function selectOption(option, cardElement) {
+            if (document.getElementById('feedbackBox').style.display === 'block') return;
+            
+            selectedAnswer = option;
+            
+            document.querySelectorAll('.option-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            
+            cardElement.classList.add('selected');
+            document.getElementById('submitBtn').disabled = false;
+        }
+        
+        async function submitAnswer() {
+            if (!selectedAnswer) return;
+            
+            document.getElementById('submitBtn').disabled = true;
+            
+            try {
+                const response = await fetch('/api/practice/ai/check-answer', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    },
+                    body: JSON.stringify({
+                        sessionId: sessionId,
+                        questionIndex: currentIndex,
+                        userAnswer: selectedAnswer
+                    })
+                });
+                
+                const result = await response.json();
+                showFeedback(result);
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+        
+        function showFeedback(result) {
+            const feedbackBox = document.getElementById('feedbackBox');
+            const options = document.querySelectorAll('.option-card');
+            
+            // Disable all options
+            options.forEach(card => card.classList.add('disabled'));
+            
+            // Highlight correct and wrong answers
+            options.forEach((card, index) => {
+                const option = ['A', 'B', 'C', 'D'][index];
+                if (option === result.correctAnswer) {
+                    card.classList.add('correct');
+                } else if (option === selectedAnswer && !result.correct) {
+                    card.classList.add('wrong');
+                }
+            });
+            
+            // Update stats
+            if (result.correct) {
+                correctAnswers++;
+                feedbackBox.className = 'feedback-box correct';
+                document.getElementById('feedbackTitle').innerHTML = '<i class="fas fa-check-circle"></i> Correct!';
+                document.getElementById('feedbackMessage').textContent = 'Great job! Your answer is correct.';
+            } else {
+                wrongAnswers++;
+                feedbackBox.className = 'feedback-box wrong';
+                document.getElementById('feedbackTitle').innerHTML = '<i class="fas fa-times-circle"></i> Incorrect';
+                document.getElementById('feedbackMessage').textContent = `The correct answer is: ${result.correctAnswer}`;
+            }
+            
+            document.getElementById('explanationText').textContent = result.explanation;
+            feedbackBox.style.display = 'block';
+            
+            // Update stats display
+            document.getElementById('correctCount').textContent = correctAnswers;
+            document.getElementById('wrongCount').textContent = wrongAnswers;
+            const accuracy = ((correctAnswers / (correctAnswers + wrongAnswers)) * 100).toFixed(1);
+            document.getElementById('accuracy').textContent = accuracy + '%';
+            
+            // Show next button or finish
+            if (result.hasNext) {
+                document.getElementById('nextBtn').style.display = 'inline-block';
+            } else {
+                document.getElementById('nextBtn').textContent = 'View Summary →';
+                document.getElementById('nextBtn').style.display = 'inline-block';
+            }
+        }
+        
+        function nextQuestion() {
+            currentIndex++;
+            
+            if (currentIndex >= totalQuestions) {
+                showSummary();
+            } else {
+                loadQuestion();
+            }
+        }
+        
+        function showSummary() {
+            sessionStorage.setItem('practiceCorrect', correctAnswers);
+            sessionStorage.setItem('practiceWrong', wrongAnswers);
+            sessionStorage.setItem('practiceTotal', totalQuestions);
+            window.location.href = '/practice/summary';
+        }
+    </script>
+</body>
+</html>

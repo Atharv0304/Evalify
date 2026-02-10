@@ -1,0 +1,335 @@
+package com.exam.online.service.impl;
+
+import com.exam.online.dto.ExamDTO;
+import com.exam.online.dto.QuestionDTO;
+import com.exam.online.entity.Exam;
+import com.exam.online.entity.Question;
+import com.exam.online.entity.User;
+import com.exam.online.repository.ExamRepository;
+import com.exam.online.repository.UserRepository;
+import com.exam.online.service.ExamService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
+
+/**
+ * ExamServiceImpl - Implementation of ExamService
+ * Manages exam operations, publication, and retrieval
+ */
+@Service
+@Transactional
+public class ExamServiceImpl implements ExamService {
+
+    @Autowired
+    private ExamRepository examRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Override
+    public ExamDTO createExam(ExamDTO examDTO) {
+        // Get current user (admin)
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String username = auth.getName();
+        User admin = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("Admin user not found"));
+
+        Exam exam = Exam.builder()
+                .examName(examDTO.getExamName())
+                .description(examDTO.getDescription())
+                .subject(examDTO.getSubject())
+                .totalQuestions(examDTO.getTotalQuestions())
+                .durationMinutes(examDTO.getDurationMinutes())
+                .totalMarks(examDTO.getTotalMarks())
+                .passingPercentage(examDTO.getPassingPercentage())
+                .createdBy(admin)
+                .isPublished(false)
+                .isActive(true)
+                .startDate(examDTO.getStartDate())
+                .endDate(examDTO.getEndDate())
+                .build();
+
+        Exam savedExam = examRepository.save(exam);
+        return mapToDTO(savedExam);
+    }
+
+    @Override
+    public ExamDTO updateExam(Integer examId, ExamDTO examDTO) {
+        Exam exam = examRepository.findById(examId)
+                .orElseThrow(() -> new RuntimeException("Exam not found"));
+
+        if (examDTO.getExamName() != null) exam.setExamName(examDTO.getExamName());
+        if (examDTO.getDescription() != null) exam.setDescription(examDTO.getDescription());
+        if (examDTO.getSubject() != null) exam.setSubject(examDTO.getSubject());
+        if (examDTO.getTotalQuestions() != null) exam.setTotalQuestions(examDTO.getTotalQuestions());
+        if (examDTO.getDurationMinutes() != null) exam.setDurationMinutes(examDTO.getDurationMinutes());
+        if (examDTO.getTotalMarks() != null) exam.setTotalMarks(examDTO.getTotalMarks());
+        if (examDTO.getPassingPercentage() != null) exam.setPassingPercentage(examDTO.getPassingPercentage());
+
+        Exam updatedExam = examRepository.save(exam);
+        return mapToDTO(updatedExam);
+    }
+
+    @Override
+    public void deleteExam(Integer examId) {
+        Exam exam = examRepository.findById(examId)
+                .orElseThrow(() -> new RuntimeException("Exam not found"));
+        exam.setIsActive(false);
+        examRepository.save(exam);
+    }
+
+    @Override
+    public ExamDTO getExamById(Integer examId) {
+        Exam exam = examRepository.findById(examId)
+                .orElseThrow(() -> new RuntimeException("Exam not found"));
+        return mapToDTO(exam);
+    }
+
+    @Override
+    public List<ExamDTO> getAllExams() {
+        return examRepository.findAll()
+                .stream()
+                .map(this::mapToDTO)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<ExamDTO> getPublishedExams() {
+        return examRepository.findByIsPublishedAndIsActive(true, true)
+                .stream()
+                .map(this::mapToDTO)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<ExamDTO> getExamsByAdmin(Integer adminId) {
+        return examRepository.findExamsByAdmin(adminId)
+                .stream()
+                .map(this::mapToDTO)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public void publishExam(Integer examId) {
+        Exam exam = examRepository.findById(examId)
+                .orElseThrow(() -> new RuntimeException("Exam not found"));
+        exam.setIsPublished(true);
+        examRepository.save(exam);
+    }
+
+    @Override
+    public void unpublishExam(Integer examId) {
+        Exam exam = examRepository.findById(examId)
+                .orElseThrow(() -> new RuntimeException("Exam not found"));
+        exam.setIsPublished(false);
+        examRepository.save(exam);
+    }
+
+    @Override
+    public List<ExamDTO> getAvailableExamsForStudent() {
+        return getPublishedExams();
+    }
+
+    @Override
+    public List<ExamDTO> searchExamsBySubject(String subject) {
+        return examRepository.findBySubject(subject)
+                .stream()
+                .filter(exam -> exam.getIsPublished() && exam.getIsActive())
+                .map(this::mapToDTO)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public ExamDTO createExamByCreator(ExamDTO examDTO, String creatorUsername) {
+        User creator = userRepository.findByUsername(creatorUsername)
+                .orElseThrow(() -> new RuntimeException("Creator user not found"));
+
+        Exam exam = Exam.builder()
+                .examName(examDTO.getExamName())
+                .description(examDTO.getDescription())
+                .subject(examDTO.getSubject())
+                .totalQuestions(examDTO.getTotalQuestions())
+                .durationMinutes(examDTO.getDurationMinutes())
+                .totalMarks(examDTO.getTotalMarks())
+                .passingPercentage(examDTO.getPassingPercentage())
+                .createdBy(creator)
+                .isPublished(false)
+                .isActive(true)
+                .startDate(examDTO.getStartDate())
+                .endDate(examDTO.getEndDate())
+                .build();
+
+        Exam savedExam = examRepository.save(exam);
+        return mapToDTO(savedExam);
+    }
+
+    @Override
+    public List<ExamDTO> getExamsByCreator(String creatorUsername) {
+        User creator = userRepository.findByUsername(creatorUsername)
+                .orElseThrow(() -> new RuntimeException("Creator user not found"));
+
+        return examRepository.findByCreatedBy(creator)
+                .stream()
+                .map(this::mapToDTO)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public ExamDTO updateExamByCreator(Integer examId, ExamDTO examDTO, String creatorUsername) {
+        User creator = userRepository.findByUsername(creatorUsername)
+                .orElseThrow(() -> new RuntimeException("Creator user not found"));
+
+        Exam exam = examRepository.findById(examId)
+                .orElseThrow(() -> new RuntimeException("Exam not found"));
+
+        // Verify that the creator owns this exam
+        if (!exam.getCreatedBy().getUserId().equals(creator.getUserId())) {
+            throw new RuntimeException("You don't have permission to update this exam");
+        }
+
+        if (examDTO.getExamName() != null) exam.setExamName(examDTO.getExamName());
+        if (examDTO.getDescription() != null) exam.setDescription(examDTO.getDescription());
+        if (examDTO.getSubject() != null) exam.setSubject(examDTO.getSubject());
+        if (examDTO.getTotalQuestions() != null) exam.setTotalQuestions(examDTO.getTotalQuestions());
+        if (examDTO.getDurationMinutes() != null) exam.setDurationMinutes(examDTO.getDurationMinutes());
+        if (examDTO.getTotalMarks() != null) exam.setTotalMarks(examDTO.getTotalMarks());
+        if (examDTO.getPassingPercentage() != null) exam.setPassingPercentage(examDTO.getPassingPercentage());
+
+        Exam updatedExam = examRepository.save(exam);
+        return mapToDTO(updatedExam);
+    }
+
+    @Override
+    public ExamDTO publishExamByCreator(Integer examId, String creatorUsername) {
+        User creator = userRepository.findByUsername(creatorUsername)
+                .orElseThrow(() -> new RuntimeException("Creator user not found"));
+
+        Exam exam = examRepository.findById(examId)
+                .orElseThrow(() -> new RuntimeException("Exam not found"));
+
+        // Verify ownership
+        if (!exam.getCreatedBy().getUserId().equals(creator.getUserId())) {
+            throw new RuntimeException("You don't have permission to publish this exam");
+        }
+
+        exam.setIsPublished(true);
+        Exam updatedExam = examRepository.save(exam);
+        return mapToDTO(updatedExam);
+    }
+
+    @Override
+    public QuestionDTO createQuestionByCreator(Integer examId, QuestionDTO questionDTO, String creatorUsername) {
+        User creator = userRepository.findByUsername(creatorUsername)
+                .orElseThrow(() -> new RuntimeException("Creator user not found"));
+
+        Exam exam = examRepository.findById(examId)
+                .orElseThrow(() -> new RuntimeException("Exam not found"));
+
+        // Verify ownership
+        if (!exam.getCreatedBy().getUserId().equals(creator.getUserId())) {
+            throw new RuntimeException("You don't have permission to add questions to this exam");
+        }
+
+        Question question = Question.builder()
+                .exam(exam)
+                .questionText(questionDTO.getQuestionText())
+                .questionType(Question.QuestionType.valueOf(questionDTO.getQuestionType()))
+                .optionA(questionDTO.getOptionA())
+                .optionB(questionDTO.getOptionB())
+                .optionC(questionDTO.getOptionC())
+                .optionD(questionDTO.getOptionD())
+                .correctAnswer(questionDTO.getCorrectAnswer())
+                .marks(questionDTO.getMarks())
+                .difficultyLevel(Question.DifficultyLevel.valueOf(questionDTO.getDifficultyLevel()))
+                .questionNumber(questionDTO.getQuestionNumber())
+                .isActive(true)
+                .build();
+
+        // Note: Assuming there's a QuestionRepository, this would be saved there
+        // For now, we add it to exam's questions list
+        if (exam.getQuestions() == null) {
+            exam.setQuestions(new java.util.ArrayList<>());
+        }
+        exam.getQuestions().add(question);
+        examRepository.save(exam);
+
+        return mapQuestionToDTO(question);
+    }
+
+    @Override
+    public List<QuestionDTO> getQuestionsByExam(Integer examId) {
+        Exam exam = examRepository.findById(examId)
+                .orElseThrow(() -> new RuntimeException("Exam not found"));
+
+        if (exam.getQuestions() == null) {
+            return new java.util.ArrayList<>();
+        }
+
+        return exam.getQuestions().stream()
+                .map(this::mapQuestionToDTO)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<?> getStudentResults(String studentEmail) {
+        // This would fetch results from ResultRepository based on student email
+        // For now, returning empty list
+        return new java.util.ArrayList<>();
+    }
+
+    @Override
+    public Object getStudentExamResult(String studentEmail, Integer examId) {
+        // This would fetch specific exam result from ResultRepository
+        // For now, returning null
+        return null;
+    }
+
+    private ExamDTO mapToDTO(Exam exam) {
+        List<QuestionDTO> questionDTOs = exam.getQuestions() != null
+                ? exam.getQuestions().stream()
+                    .map(q -> mapQuestionToDTO(q))
+                    .collect(Collectors.toList())
+                : null;
+
+        return ExamDTO.builder()
+                .examId(exam.getExamId())
+                .examName(exam.getExamName())
+                .description(exam.getDescription())
+                .subject(exam.getSubject())
+                .totalQuestions(exam.getTotalQuestions())
+                .durationMinutes(exam.getDurationMinutes())
+                .totalMarks(exam.getTotalMarks())
+                .passingPercentage(exam.getPassingPercentage())
+                .createdByUsername(exam.getCreatedBy().getUsername())
+                .isPublished(exam.getIsPublished())
+                .isActive(exam.getIsActive())
+                .startDate(exam.getStartDate())
+                .endDate(exam.getEndDate())
+                .createdAt(exam.getCreatedAt())
+                .questions(questionDTOs)
+                .build();
+    }
+
+    private QuestionDTO mapQuestionToDTO(Question q) {
+        return QuestionDTO.builder()
+                .questionId(q.getQuestionId())
+                .examId(q.getExam().getExamId())
+                .questionText(q.getQuestionText())
+                .questionType(q.getQuestionType().toString())
+                .optionA(q.getOptionA())
+                .optionB(q.getOptionB())
+                .optionC(q.getOptionC())
+                .optionD(q.getOptionD())
+                .correctAnswer(q.getCorrectAnswer())
+                .marks(q.getMarks())
+                .difficultyLevel(q.getDifficultyLevel().toString())
+                .questionNumber(q.getQuestionNumber())
+                .isActive(q.getIsActive())
+                .build();
+    }
+}
