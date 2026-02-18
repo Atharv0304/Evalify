@@ -1,0 +1,17 @@
+<h2 th:text="'Add Question - ' + ${exam.title}"></h2>
+
+<form th:action="@{/admin/exam/{id}/questions/save(id=${exam.id})}"
+      method="post"
+      th:object="${question}">
+
+    <textarea th:field="*{questionText}" placeholder="Question"></textarea><br>
+
+    <input th:field="*{optionA}" placeholder="Option A"><br>
+    <input th:field="*{optionB}" placeholder="Option B"><br>
+    <input th:field="*{optionC}" placeholder="Option C"><br>
+    <input th:field="*{optionD}" placeholder="Option D"><br>
+
+    <input th:field="*{correctOption}" placeholder="Correct Option (A/B/C/D)"><br>
+
+    <button type="submit">Save Question</button>
+</form>

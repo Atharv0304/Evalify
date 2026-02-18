@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Create Exam</title>
+</head>
+<body>
+
+<h2>Create Exam</h2>
+
+<form th:action="@{/admin/exam/save}" method="post" th:object="${exam}">
+
+    <label>Exam Title</label><br>
+    <input type="text" th:field="*{title}" required><br><br>
+
+    <label>Duration (minutes)</label><br>
+    <input type="number" th:field="*{duration}" required><br><br>
+
+    <label>Total Marks</label><br>
+    <input type="number" th:field="*{totalMarks}" required><br><br>
+
+    <label>Exam Type</label><br>
+    <select th:field="*{examType}">
+        <option th:each="t : ${types}"
+                th:value="${t}"
+                th:text="${t}">
+        </option>
+    </select><br><br>
+
+    <button type="submit">Create Exam</button>
+
+</form>
+
+</body>
+</html>
