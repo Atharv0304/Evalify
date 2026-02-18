@@ -7,10 +7,12 @@ import com.exam.online.dto.LoginResponse;
 import com.exam.online.dto.RegisterRequest;
 import com.exam.online.dto.TestCreatorRegistrationRequest;
 import com.exam.online.service.AuthService;
+import com.exam.online.service.RegistrationService;
 import com.exam.online.service.TestCreatorApprovalService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -19,7 +21,7 @@ import java.util.Map;
  * AuthController - Handles authentication endpoints
  * Login and registration for users
  */
-@RestController
+@Controller
 @RequestMapping("/api/auth")
 @CrossOrigin(origins = "*", maxAge = 3600)
 public class AuthController {
@@ -29,6 +31,9 @@ public class AuthController {
     
     @Autowired
     private TestCreatorApprovalService approvalService;
+    
+    @Autowired
+    private RegistrationService registrationService;
 
     /**
      * POST /api/auth/login - User login
@@ -36,6 +41,7 @@ public class AuthController {
      * @return JWT token and user details
      */
     @PostMapping("/login")
+    @ResponseBody
     public ResponseEntity<ApiResponse> login(@RequestBody LoginRequest loginRequest) {
         try {
             LoginResponse loginResponse = authService.login(loginRequest);
@@ -56,6 +62,7 @@ public class AuthController {
      * @return success message and approval status
      */
     @PostMapping("/register")
+    @ResponseBody
     public ResponseEntity<ApiResponse> register(@RequestBody RegisterRequest registerRequest) {
         try {
             System.out.println("Registration attempt for username: " + registerRequest.getUsername());
@@ -71,6 +78,7 @@ public class AuthController {
     }
 
     @PostMapping("/register-as-creator")
+    @ResponseBody
     public ResponseEntity<ApiResponse> registerAsCreator(@RequestBody TestCreatorRegistrationRequest creatorRequest) {
         try {
             // Create the user with TEST_CREATOR role
@@ -111,6 +119,7 @@ public class AuthController {
      * @return success message
      */
     @PostMapping("/verify-otp")
+    @ResponseBody
     public ResponseEntity<ApiResponse> verifyOtp(@RequestBody Map<String, String> request) {
         try {
             String email = request.get("email");
@@ -129,8 +138,24 @@ public class AuthController {
      * @return true if valid, false otherwise
      */
     @PostMapping("/validate")
+    @ResponseBody
     public ResponseEntity<ApiResponse> validateToken(@RequestParam String token) {
         Boolean isValid = authService.validateToken(token);
         return ResponseEntity.ok(ApiResponse.success("Token validation", isValid));
+    }
+    
+    /**
+     * GET /api/auth/verify - Verify email with token link
+     * @param token verification token from email
+     * @return redirect to login page
+     */
+    @GetMapping("/verify")
+    public String verifyEmailByLink(@RequestParam("token") String token) {
+        try {
+            registrationService.verifyEmailByToken(token);
+            return "redirect:/login?verified=true";
+        } catch (RuntimeException e) {
+            return "redirect:/login?verified=false&error=" + e.getMessage();
+        }
     }
 }

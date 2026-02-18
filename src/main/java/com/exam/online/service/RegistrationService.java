@@ -62,18 +62,36 @@ public class RegistrationService {
         pending.setFirstName(request.getFirstName());
         pending.setLastName(request.getLastName());
         
-        // Generate email OTP
-        String emailOtp = String.format("%06d", (int)(Math.random() * 1000000));
+        // Generate verification token (UUID)
+        String verificationToken = java.util.UUID.randomUUID().toString();
         
-        pending.setEmailOtp(emailOtp);
+        pending.setEmailOtp(verificationToken);
         pending.setPhoneVerified(true); // Skip phone verification
         pending.setCreatedAt(LocalDateTime.now());
-        pending.setExpiresAt(LocalDateTime.now().plusMinutes(30));
+        pending.setExpiresAt(LocalDateTime.now().plusMinutes(1));
         
         pendingRepo.save(pending);
         
-        // Send email OTP
-        emailService.sendVerificationEmail(request.getEmail(), emailOtp);
+        // Send verification email with link
+        String verificationLink = "http://localhost:8081/api/auth/verify?token=" + verificationToken;
+        emailService.sendStudentVerificationEmail(request.getEmail(), verificationLink);
+    }
+    
+    @Transactional
+    public void verifyEmailByToken(String token) {
+        PendingRegistration pending = pendingRepo.findByEmailOtp(token)
+                .orElseThrow(() -> new RuntimeException("Invalid verification token"));
+        
+        if (LocalDateTime.now().isAfter(pending.getExpiresAt())) {
+            pendingRepo.delete(pending);
+            throw new RuntimeException("Verification link expired. Please register again");
+        }
+        
+        pending.setEmailVerified(true);
+        pendingRepo.save(pending);
+        
+        // Check if both verifications complete
+        checkAndCreateUser(pending);
     }
     
     @Transactional

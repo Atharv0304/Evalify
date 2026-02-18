@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify OTP - CodeMaster</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .verify-container { max-width: 500px; width: 100%; background: #fff; border-radius: 20px; padding: 60px 50px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+        .icon-wrapper { width: 100px; height: 100px; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 30px; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        .icon-wrapper i { font-size: 50px; color: #fff; }
+        h1 { font-size: 28px; font-weight: 700; color: #1a1a1a; margin-bottom: 16px; }
+        .email-display { background: #f5f5f5; padding: 12px 20px; border-radius: 10px; margin: 20px 0; font-size: 15px; color: #333; font-weight: 500; }
+        p { color: #666; font-size: 15px; line-height: 1.6; margin-bottom: 30px; }
+        .otp-input { width: 100%; padding: 16px; border: 2px solid #e0e0e0; border-radius: 12px; font-size: 18px; text-align: center; letter-spacing: 8px; font-weight: 600; margin-bottom: 20px; }
+        .otp-input:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1); }
+        .btn-primary { width: 100%; padding: 16px; background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s; margin-bottom: 16px; }
+        .btn-primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4); }
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-primary.loading { position: relative; color: transparent; }
+        .btn-primary.loading::after { content: ''; position: absolute; width: 20px; height: 20px; top: 50%; left: 50%; margin-left: -10px; margin-top: -10px; border: 3px solid #fff; border-radius: 50%; border-top-color: transparent; animation: spin 0.6s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .alert { padding: 14px 16px; border-radius: 12px; margin-bottom: 20px; font-size: 14px; }
+        .alert-success { background: #efe; color: #3c3; border: 1px solid #cfc; }
+        .alert-error { background: #fee; color: #c33; border: 1px solid #fcc; }
+        .link-text { margin-top: 20px; font-size: 14px; color: #999; }
+        .link-text a { color: #667eea; text-decoration: none; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="verify-container">
+        <div class="icon-wrapper">
+            <i class="fas fa-shield-alt"></i>
+        </div>
+        <h1>Enter Verification Code</h1>
+        <div class="email-display" id="emailDisplay"></div>
+        <p>Please enter the 6-digit code sent to your email</p>
+        <div id="alertBox"></div>
+        <input type="text" class="otp-input" id="otpInput" placeholder="000000" maxlength="6" pattern="[0-9]*">
+        <button class="btn-primary" id="verifyBtn" onclick="verifyOTP()">Verify Code</button>
+        <div class="link-text">
+            Didn't receive the code? <a href="#" onclick="resendOTP()">Resend</a> or <a href="/login">return to login</a>
+        </div>
+    </div>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const email = urlParams.get('email');
+        
+        if (email) {
+            document.getElementById('emailDisplay').textContent = email;
+        } else {
+            window.location.href = '/register';
+        }
+        
+        document.getElementById('otpInput').addEventListener('input', function(e) {
+            this.value = this.value.replace(/[^0-9]/g, '');
+        });
+        
+        function showAlert(message, type) {
+            document.getElementById('alertBox').innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+            setTimeout(() => document.getElementById('alertBox').innerHTML = '', 5000);
+        }
+        
+        async function verifyOTP() {
+            const otp = document.getElementById('otpInput').value.trim();
+            const verifyBtn = document.getElementById('verifyBtn');
+            
+            if (otp.length !== 6) {
+                showAlert('Please enter a valid 6-digit code', 'error');
+                return;
+            }
+            
+            verifyBtn.disabled = true;
+            verifyBtn.classList.add('loading');
+            
+            try {
+                const response = await fetch('/api/auth/verify-otp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, otp })
+                });
+                const result = await response.json();
+                console.log('Verify response:', result);
+                if (result.success) {
+                    showAlert('Email verified successfully!', 'success');
+                    setTimeout(() => window.location.href = '/login?verified=true', 2000);
+                } else {
+                    showAlert(result.message || 'Invalid verification code', 'error');
+                    verifyBtn.disabled = false;
+                    verifyBtn.classList.remove('loading');
+                }
+            } catch (error) {
+                showAlert('Network error. Please try again.', 'error');
+                verifyBtn.disabled = false;
+                verifyBtn.classList.remove('loading');
+            }
+        }
+        
+        async function resendOTP() {
+            event.preventDefault();
+            try {
+                const response = await fetch('/api/auth/resend-verification', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+                const result = await response.json();
+                if (result.success) {
+                    showAlert('New code sent to your email!', 'success');
+                } else {
+                    showAlert(result.message || 'Failed to resend code', 'error');
+                }
+            } catch (error) {
+                showAlert('Network error. Please try again.', 'error');
+            }
+        }
+        
+        document.getElementById('otpInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                verifyOTP();
+            }
+        });
+    </script>
+</body>
+</html>

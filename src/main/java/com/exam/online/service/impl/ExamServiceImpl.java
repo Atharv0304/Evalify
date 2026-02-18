@@ -1,11 +1,14 @@
 package com.exam.online.service.impl;
 
+import com.exam.online.dto.CreateExamWithQuestionsDTO;
 import com.exam.online.dto.ExamDTO;
 import com.exam.online.dto.QuestionDTO;
 import com.exam.online.entity.Exam;
 import com.exam.online.entity.Question;
+import com.exam.online.entity.QuestionBank;
 import com.exam.online.entity.User;
 import com.exam.online.repository.ExamRepository;
+import com.exam.online.repository.QuestionBankRepository;
 import com.exam.online.repository.UserRepository;
 import com.exam.online.service.ExamService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,6 +33,9 @@ public class ExamServiceImpl implements ExamService {
 
     @Autowired
     private UserRepository userRepository;
+    
+    @Autowired
+    private QuestionBankRepository questionBankRepository;
 
     @Override
     public ExamDTO createExam(ExamDTO examDTO) {
@@ -288,14 +294,60 @@ public class ExamServiceImpl implements ExamService {
         // For now, returning null
         return null;
     }
+    
+    @Override
+    public ExamDTO createExamFromQuestionBank(CreateExamWithQuestionsDTO dto, Integer creatorId) {
+        User creator = userRepository.findById(creatorId)
+                .orElseThrow(() -> new RuntimeException("Creator not found"));
+        
+        List<QuestionBank> bankQuestions = questionBankRepository.findAllById(dto.getSelectedQuestionBankIds());
+        
+        if (bankQuestions.isEmpty()) {
+            throw new RuntimeException("No questions selected");
+        }
+        
+        int totalMarks = bankQuestions.stream().mapToInt(QuestionBank::getMarks).sum();
+        
+        Exam exam = Exam.builder()
+                .examName(dto.getExamName())
+                .description(dto.getDescription())
+                .subject(dto.getSubject())
+                .totalQuestions(bankQuestions.size())
+                .durationMinutes(dto.getDurationMinutes())
+                .totalMarks(totalMarks)
+                .passingPercentage(dto.getPassingPercentage())
+                .createdBy(creator)
+                .isPublished(false)
+                .isActive(true)
+                .build();
+        
+        Exam savedExam = examRepository.save(exam);
+        
+        List<Question> questions = bankQuestions.stream().map(bq -> Question.builder()
+                .exam(savedExam)
+                .questionText(bq.getQuestionText())
+                .questionType(bq.getQuestionType())
+                .optionA(bq.getOptionA())
+                .optionB(bq.getOptionB())
+                .optionC(bq.getOptionC())
+                .optionD(bq.getOptionD())
+                .correctAnswer(bq.getCorrectAnswer())
+                .marks(bq.getMarks())
+                .difficultyLevel(bq.getDifficultyLevel())
+                .language(bq.getLanguage())
+                .topic(bq.getTopic())
+                .explanation(bq.getExplanation())
+                .isActive(true)
+                .build()
+        ).collect(Collectors.toList());
+        
+        savedExam.setQuestions(questions);
+        examRepository.save(savedExam);
+        
+        return mapToDTO(savedExam);
+    }
 
     private ExamDTO mapToDTO(Exam exam) {
-        List<QuestionDTO> questionDTOs = exam.getQuestions() != null
-                ? exam.getQuestions().stream()
-                    .map(q -> mapQuestionToDTO(q))
-                    .collect(Collectors.toList())
-                : null;
-
         return ExamDTO.builder()
                 .examId(exam.getExamId())
                 .examName(exam.getExamName())
@@ -311,7 +363,6 @@ public class ExamServiceImpl implements ExamService {
                 .startDate(exam.getStartDate())
                 .endDate(exam.getEndDate())
                 .createdAt(exam.getCreatedAt())
-                .questions(questionDTOs)
                 .build();
     }
 

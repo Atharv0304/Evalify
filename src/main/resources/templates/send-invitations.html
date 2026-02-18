@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Send Test Invitations</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card shadow">
+                    <div class="card-header bg-primary text-white">
+                        <h4><i class="fas fa-envelope"></i> Send Test Invitations</h4>
+                    </div>
+                    <div class="card-body">
+                        <form id="invitationForm">
+                            <div class="mb-3">
+                                <label class="form-label">Select Exam</label>
+                                <select class="form-select" id="examId" required>
+                                    <option value="">-- Select Exam --</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Candidates</label>
+                                <div id="candidatesList">
+                                    <div class="candidate-row mb-2">
+                                        <div class="row">
+                                            <div class="col-md-5">
+                                                <input type="text" class="form-control candidate-name" placeholder="Name" required>
+                                            </div>
+                                            <div class="col-md-5">
+                                                <input type="email" class="form-control candidate-email" placeholder="Email" required>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <button type="button" class="btn btn-danger btn-sm remove-candidate">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn btn-secondary btn-sm mt-2" id="addCandidate">
+                                    <i class="fas fa-plus"></i> Add Candidate
+                                </button>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-paper-plane"></i> Send Invitations
+                            </button>
+                        </form>
+
+                        <div id="result" class="mt-4"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.href = '/login';
+        }
+
+        // Load exams
+        fetch('/api/exams', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        })
+        .then(res => res.json())
+        .then(data => {
+            const select = document.getElementById('examId');
+            if (data.success && data.data) {
+                data.data.forEach(exam => {
+                    const option = document.createElement('option');
+                    option.value = exam.examId;
+                    option.textContent = `${exam.examName} (${exam.totalQuestions} questions)`;
+                    select.appendChild(option);
+                });
+            }
+        });
+
+        // Add candidate
+        document.getElementById('addCandidate').addEventListener('click', () => {
+            const candidateRow = document.createElement('div');
+            candidateRow.className = 'candidate-row mb-2';
+            candidateRow.innerHTML = `
+                <div class="row">
+                    <div class="col-md-5">
+                        <input type="text" class="form-control candidate-name" placeholder="Name" required>
+                    </div>
+                    <div class="col-md-5">
+                        <input type="email" class="form-control candidate-email" placeholder="Email" required>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="button" class="btn btn-danger btn-sm remove-candidate">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.getElementById('candidatesList').appendChild(candidateRow);
+        });
+
+        // Remove candidate
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('.remove-candidate')) {
+                e.target.closest('.candidate-row').remove();
+            }
+        });
+
+        // Submit form
+        document.getElementById('invitationForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const examId = document.getElementById('examId').value;
+            const candidates = [];
+            
+            document.querySelectorAll('.candidate-row').forEach(row => {
+                const name = row.querySelector('.candidate-name').value;
+                const email = row.querySelector('.candidate-email').value;
+                if (name && email) {
+                    candidates.push({ name, email });
+                }
+            });
+
+            if (candidates.length === 0) {
+                alert('Please add at least one candidate');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/invitations/send', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({ examId: parseInt(examId), candidates })
+                });
+
+                const result = await response.json();
+                const resultDiv = document.getElementById('result');
+
+                if (result.success) {
+                    resultDiv.innerHTML = `
+                        <div class="alert alert-success">
+                            <h5><i class="fas fa-check-circle"></i> ${result.message}</h5>
+                            <ul class="mt-3">
+                                ${result.data.map(inv => `
+                                    <li>${inv.candidateName} (${inv.candidateEmail}) - 
+                                        <span class="badge bg-${inv.invitationStatus === 'SENT' ? 'success' : 'warning'}">
+                                            ${inv.invitationStatus}
+                                        </span>
+                                    </li>
+                                `).join('')}
+                            </ul>
+                        </div>
+                    `;
+                    document.getElementById('invitationForm').reset();
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-circle"></i> ${result.message}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                document.getElementById('result').innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-circle"></i> Error: ${error.message}
+                    </div>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>

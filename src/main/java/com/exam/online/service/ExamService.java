@@ -33,4 +33,7 @@ public interface ExamService {
     // Student specific methods
     List<?> getStudentResults(String studentEmail);
     Object getStudentExamResult(String studentEmail, Integer examId);
+    
+    // Question Bank methods
+    ExamDTO createExamFromQuestionBank(com.exam.online.dto.CreateExamWithQuestionsDTO dto, Integer creatorId);
 }

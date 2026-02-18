@@ -18,6 +18,7 @@ import java.util.List;
 public class Exam {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "exam_id")
     private Integer examId;
 
     @Column(name = "exam_name", nullable = false, length = 200)

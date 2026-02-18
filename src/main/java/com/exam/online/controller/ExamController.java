@@ -1,12 +1,16 @@
 package com.exam.online.controller;
 
 import com.exam.online.dto.ApiResponse;
+import com.exam.online.dto.CreateExamWithQuestionsDTO;
 import com.exam.online.dto.ExamDTO;
+import com.exam.online.entity.User;
+import com.exam.online.repository.UserRepository;
 import com.exam.online.service.ExamService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -21,6 +25,9 @@ public class ExamController {
 
     @Autowired
     private ExamService examService;
+    
+    @Autowired
+    private UserRepository userRepository;
 
     /**
      * GET /api/exams - Get all exams
@@ -69,12 +76,12 @@ public class ExamController {
     }
 
     /**
-     * POST /api/exams - Create new exam (Admin only)
+     * POST /api/exams - Create new exam (Admin/Creator only)
      * @param examDTO exam details
      * @return created exam
      */
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TEST_CREATOR')")
     public ResponseEntity<ApiResponse> createExam(@RequestBody ExamDTO examDTO) {
         try {
             ExamDTO createdExam = examService.createExam(examDTO);
@@ -168,6 +175,27 @@ public class ExamController {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(ApiResponse.error("Search failed", e.getMessage()));
+        }
+    }
+    
+    /**
+     * POST /api/exams/from-bank - Create exam from question bank
+     * @param dto exam creation details with selected questions
+     * @return created exam
+     */
+    @PostMapping("/from-bank")
+    @PreAuthorize("hasRole('TEST_CREATOR')")
+    public ResponseEntity<ApiResponse> createExamFromBank(@RequestBody CreateExamWithQuestionsDTO dto, Authentication auth) {
+        try {
+            String username = auth.getName();
+            User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+            ExamDTO createdExam = examService.createExamFromQuestionBank(dto, user.getUserId());
+            return ResponseEntity.status(HttpStatus.CREATED)
+                    .body(ApiResponse.success("Exam created from question bank", createdExam));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error("Failed to create exam", e.getMessage()));
         }
     }
 }

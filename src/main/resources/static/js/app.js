@@ -389,12 +389,19 @@ async function loadExamQuestions(examId) {
         });
         const data = await response.json();
 
-        if (data.success) {
-            displayExamQuestions(data.data);
+        if (data.success && data.data) {
+            const questions = Array.isArray(data.data) ? data.data : [];
+            if (questions.length === 0) {
+                showAlert('No questions available for this exam', 'warning');
+                return;
+            }
+            displayExamQuestions(questions);
+        } else {
+            showAlert(data.message || 'Failed to load questions', 'danger');
         }
     } catch (error) {
         console.error('Error loading questions:', error);
-        showAlert('Error loading questions', 'danger');
+        showAlert('Error loading questions: ' + error.message, 'danger');
     }
 }
 

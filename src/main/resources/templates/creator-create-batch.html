@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Batch - CodeMaster</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); min-height: 100vh; padding: 40px 20px; }
+        .container { max-width: 600px; margin: 0 auto; background: #fff; border-radius: 20px; padding: 40px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+        h1 { font-size: 32px; font-weight: 700; color: #1a1a1a; margin-bottom: 10px; }
+        .subtitle { color: #666; margin-bottom: 30px; }
+        .form-group { margin-bottom: 24px; }
+        .form-group label { display: block; font-size: 14px; font-weight: 500; color: #333; margin-bottom: 8px; }
+        .form-group input, .form-group textarea { width: 100%; padding: 14px 16px; border: 2px solid #e0e0e0; border-radius: 12px; font-size: 15px; transition: all 0.3s; font-family: 'Inter', sans-serif; }
+        .form-group input:focus, .form-group textarea:focus { outline: none; border-color: #11998e; box-shadow: 0 0 0 4px rgba(17, 153, 142, 0.1); }
+        .form-group textarea { resize: vertical; min-height: 100px; }
+        .password-wrapper { position: relative; }
+        .password-toggle { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); cursor: pointer; color: #999; }
+        .email-input-group { display: flex; gap: 10px; margin-bottom: 10px; }
+        .email-input-group input { flex: 1; }
+        .btn-add { padding: 14px 20px; background: #f0f0f0; border: none; border-radius: 12px; cursor: pointer; font-weight: 600; color: #333; }
+        .btn-add:hover { background: #e0e0e0; }
+        .email-list { margin-top: 10px; }
+        .email-tag { display: inline-flex; align-items: center; gap: 8px; background: #e8f5f4; color: #11998e; padding: 8px 12px; border-radius: 8px; margin: 4px; font-size: 14px; }
+        .email-tag i { cursor: pointer; }
+        .btn-primary { width: 100%; padding: 16px; background: linear-gradient(135deg, #11998e, #38ef7d); color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+        .btn-primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(17, 153, 142, 0.4); }
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+        .alert { padding: 14px 16px; border-radius: 12px; margin-bottom: 20px; font-size: 14px; }
+        .alert-error { background: #fee; color: #c33; border: 1px solid #fcc; }
+        .alert-success { background: #efe; color: #2a7; border: 1px solid #cfc; }
+        .info-box { background: #f8f9fa; border-left: 4px solid #11998e; padding: 16px; border-radius: 8px; margin-bottom: 24px; }
+        .info-box p { font-size: 14px; color: #666; margin-bottom: 8px; }
+        .info-box p:last-child { margin-bottom: 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎓 Create New Batch</h1>
+        <p class="subtitle">Set up a batch and invite students to join</p>
+        
+        <div id="alertBox"></div>
+        
+        <form id="batchForm">
+            <div class="form-group">
+                <label>Batch Name *</label>
+                <input type="text" id="batchName" placeholder="e.g., Java Fundamentals 2024" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Description</label>
+                <textarea id="description" placeholder="Brief description about this batch..."></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>Batch Password *</label>
+                <div class="password-wrapper">
+                    <input type="password" id="batchPassword" placeholder="Create a password for students to join" required>
+                    <i class="fas fa-eye password-toggle" onclick="togglePassword()"></i>
+                </div>
+                <small style="color: #666; font-size: 13px;">Students will need this password to join the batch</small>
+            </div>
+            
+            <div class="info-box">
+                <p><strong>📧 Invite Students by Email</strong></p>
+                <p>Add student email addresses below. They will receive an invitation link to join this batch.</p>
+            </div>
+            
+            <div class="form-group">
+                <label>Student Emails</label>
+                <div class="email-input-group">
+                    <input type="email" id="studentEmail" placeholder="student@example.com">
+                    <button type="button" class="btn-add" onclick="addEmail()">
+                        <i class="fas fa-plus"></i> Add
+                    </button>
+                </div>
+                <div class="email-list" id="emailList"></div>
+            </div>
+            
+            <button type="submit" class="btn-primary" id="submitBtn">
+                <i class="fas fa-check-circle"></i> Create Batch & Send Invitations
+            </button>
+        </form>
+    </div>
+
+    <script>
+        const emails = [];
+        
+        function togglePassword() {
+            const field = document.getElementById('batchPassword');
+            const icon = event.currentTarget;
+            if (field.type === 'password') {
+                field.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                field.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+        
+        function addEmail() {
+            const input = document.getElementById('studentEmail');
+            const email = input.value.trim();
+            
+            if (!email) return;
+            
+            if (!email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) {
+                showAlert('Please enter a valid email address', 'error');
+                return;
+            }
+            
+            if (emails.includes(email)) {
+                showAlert('Email already added', 'error');
+                return;
+            }
+            
+            emails.push(email);
+            input.value = '';
+            renderEmails();
+        }
+        
+        function removeEmail(email) {
+            const index = emails.indexOf(email);
+            if (index > -1) {
+                emails.splice(index, 1);
+                renderEmails();
+            }
+        }
+        
+        function renderEmails() {
+            const list = document.getElementById('emailList');
+            list.innerHTML = emails.map(email => 
+                `<span class="email-tag">
+                    ${email}
+                    <i class="fas fa-times" onclick="removeEmail('${email}')"></i>
+                </span>`
+            ).join('');
+        }
+        
+        function showAlert(message, type) {
+            document.getElementById('alertBox').innerHTML = 
+                `<div class="alert alert-${type}">${message}</div>`;
+            setTimeout(() => {
+                document.getElementById('alertBox').innerHTML = '';
+            }, 5000);
+        }
+        
+        document.getElementById('batchForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const batchName = document.getElementById('batchName').value.trim();
+            const description = document.getElementById('description').value.trim();
+            const password = document.getElementById('batchPassword').value;
+            
+            if (!batchName || !password) {
+                showAlert('Please fill in all required fields', 'error');
+                return;
+            }
+            
+            if (password.length < 6) {
+                showAlert('Password must be at least 6 characters', 'error');
+                return;
+            }
+            
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating...';
+            
+            try {
+                const response = await fetch('/api/batch/create', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    },
+                    body: JSON.stringify({
+                        batchName,
+                        description,
+                        password,
+                        studentEmails: emails
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showAlert(`✅ Batch created successfully! Batch Code: ${result.batchCode}`, 'success');
+                    setTimeout(() => {
+                        window.location.href = '/creator/dashboard';
+                    }, 2000);
+                } else {
+                    showAlert(result.message || 'Failed to create batch', 'error');
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Create Batch & Send Invitations';
+                }
+            } catch (error) {
+                showAlert('Network error. Please try again.', 'error');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Create Batch & Send Invitations';
+            }
+        });
+        
+        // Allow Enter key to add email
+        document.getElementById('studentEmail').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addEmail();
+            }
+        });
+    </script>
+</body>
+</html>

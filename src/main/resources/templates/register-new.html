@@ -13,11 +13,10 @@
                 <div class="card">
                     <div class="card-body">
                         <h2 class="text-center mb-4">Student Registration</h2>
-                        <p class="text-center text-muted mb-4">Free - No payment required</p>
+                        <p class="text-center text-muted mb-4">Email verification required</p>
                         
                         <div id="alert" class="alert" style="display:none;"></div>
                         
-                        <!-- Step 1: Registration Form -->
                         <form id="registrationForm">
                             <div class="mb-3">
                                 <label class="form-label">Username</label>
@@ -45,21 +44,6 @@
                             </div>
                             <button type="submit" class="btn btn-primary w-100">Register</button>
                         </form>
-                        
-                        <!-- Step 2: Email Verification -->
-                        <div id="verificationSection" style="display:none;">
-                            <h4 class="mt-4">Verify Your Email</h4>
-                            <p class="text-muted">Verification code sent to your email</p>
-                            
-                            <div class="mb-3">
-                                <label class="form-label">Email Verification Code</label>
-                                <div class="input-group">
-                                    <input type="text" class="form-control" id="emailOtp" placeholder="6-digit code">
-                                    <button class="btn btn-success" onclick="verifyEmail()">Verify Email</button>
-                                </div>
-                                <span id="emailStatus" class="text-muted"></span>
-                            </div>
-                        </div>
                         
                         <p class="text-center mt-3">
                             Already have an account? <a href="/login">Login</a><br>
@@ -97,50 +81,34 @@
             };
             
             try {
-                const response = await fetch('/api/registration/initiate', {
+                const response = await fetch('/api/auth/register', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify(data)
+                    body: JSON.stringify({
+                        username: document.getElementById('username').value,
+                        email: userEmail,
+                        password: password,
+                        firstName: document.getElementById('firstName').value,
+                        lastName: document.getElementById('lastName').value,
+                        role: 'STUDENT'
+                    })
                 });
                 
                 const result = await response.json();
                 
                 if (result.success) {
-                    showAlert(result.message, 'success');
-                    document.getElementById('registrationForm').style.display = 'none';
-                    document.getElementById('verificationSection').style.display = 'block';
+                    showAlert('Registration successful! Please check your email (' + userEmail + ') for verification link.', 'success');
+                    setTimeout(() => {
+                        alert('Click the verification link in your email to activate your account, then login.');
+                        window.location.href = '/login';
+                    }, 3000);
                 } else {
-                    showAlert(result.message, 'danger');
+                    showAlert(result.message || result.error || 'Registration failed', 'danger');
                 }
             } catch (error) {
                 showAlert('Registration failed: ' + error.message, 'danger');
             }
         });
-        
-        async function verifyEmail() {
-            const otp = document.getElementById('emailOtp').value;
-            
-            try {
-                const response = await fetch('/api/registration/verify-email', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({email: userEmail, otp: otp})
-                });
-                
-                const result = await response.json();
-                
-                if (result.success) {
-                    document.getElementById('emailStatus').textContent = '✓ Verified';
-                    document.getElementById('emailStatus').className = 'text-success';
-                    showAlert('Registration complete! Redirecting to login...', 'success');
-                    setTimeout(() => window.location.href = '/login', 2000);
-                } else {
-                    showAlert(result.message, 'danger');
-                }
-            } catch (error) {
-                showAlert('Verification failed: ' + error.message, 'danger');
-            }
-        }
         
         function showAlert(message, type) {
             const alert = document.getElementById('alert');

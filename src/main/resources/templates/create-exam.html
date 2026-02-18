@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Test - Online Exam System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .step { display: none; }
+        .step.active { display: block; }
+        .email-tag { display: inline-block; background: #007bff; color: white; padding: 5px 10px; margin: 5px; border-radius: 15px; }
+        .email-tag button { background: none; border: none; color: white; margin-left: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/"><i class="fas fa-graduation-cap"></i> Online Exam System</a>
+            <div class="navbar-nav ms-auto">
+                <button class="btn btn-outline-light btn-sm me-2" onclick="window.location.href='/'">Dashboard</button>
+                <button class="btn btn-outline-light btn-sm" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-5">
+        <!-- Step 1: Test Details -->
+        <div id="step1" class="step active">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4><i class="fas fa-plus-circle"></i> Create New Test</h4>
+                </div>
+                <div class="card-body">
+                    <div id="alert" class="alert" style="display:none;"></div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Test Name *</label>
+                        <input type="text" class="form-control" id="testName" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Programming Language *</label>
+                        <select class="form-control" id="language" required>
+                            <option value="">Select Language</option>
+                            <option value="Java">Java</option>
+                            <option value="Python">Python</option>
+                            <option value="JavaScript">JavaScript</option>
+                            <option value="C++">C++</option>
+                            <option value="C">C</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Test Password *</label>
+                        <input type="password" class="form-control" id="testPassword" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Allowed Student Emails (press Enter after each)</label>
+                        <input type="email" class="form-control" id="emailInput" placeholder="student@example.com">
+                        <div id="emailTags" class="mt-2"></div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Marks Per Question *</label>
+                        <input type="number" class="form-control" id="marksPerQuestion" value="2" min="1" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Duration (Hours) *</label>
+                        <input type="number" class="form-control" id="durationHours" value="1" min="1" required>
+                    </div>
+                    
+                    <button class="btn btn-primary btn-lg w-100" onclick="createTest()">Next: Choose Questions</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 2: Add Questions -->
+        <div id="step2" class="step">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4>Choose Question Source</h4>
+                    <p class="mb-0">Test: <strong id="displayTestName"></strong> (<span id="displayLanguage"></span>)</p>
+                </div>
+                <div class="card-body text-center">
+                    <h5>How would you like to add questions?</h5>
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <div class="card border-primary">
+                                <div class="card-body">
+                                    <i class="fas fa-database fa-3x text-primary mb-3"></i>
+                                    <h5>Use Question Bank</h5>
+                                    <p>Select from your saved questions</p>
+                                    <button class="btn btn-primary" onclick="loadQuestionBank()">Select from Bank</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card border-success">
+                                <div class="card-body">
+                                    <i class="fas fa-plus-circle fa-3x text-success mb-3"></i>
+                                    <h5>Add New Questions</h5>
+                                    <p>Create questions manually</p>
+                                    <button class="btn btn-success" onclick="showAddQuestionForm()">Add Manually</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 3: Select from Question Bank -->
+        <div id="step3" class="step">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h4>Select Questions from Bank</h4>
+                    <p class="mb-0">Language: <strong id="bankLanguage"></strong> | Selected: <strong id="selectedCount">0</strong></p>
+                </div>
+                <div class="card-body">
+                    <div id="questionBankList"></div>
+                    <button class="btn btn-primary mt-3" onclick="createExamFromBank()">Create Test with Selected Questions</button>
+                    <button class="btn btn-secondary mt-3" onclick="showStep(2)">Back</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 4: Add Questions Manually -->
+        <div id="step4" class="step">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4>Add Questions Manually</h4>
+                    <p class="mb-0">Questions: <strong id="questionCount">0</strong> | Total Marks: <strong id="totalMarks">0</strong></p>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Question Text *</label>
+                        <textarea id="questionText" class="form-control" rows="3" required></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Option A *</label>
+                            <input type="text" id="optionA" class="form-control" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Option B *</label>
+                            <input type="text" id="optionB" class="form-control" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Option C *</label>
+                            <input type="text" id="optionC" class="form-control" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Option D *</label>
+                            <input type="text" id="optionD" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Correct Answer *</label>
+                        <select id="correctAnswer" class="form-control" required>
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                            <option value="C">C</option>
+                            <option value="D">D</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-success me-2" onclick="addQuestion()">Add Question</button>
+                    <button class="btn btn-primary" onclick="completeTest()">Done - Complete Test</button>
+                    <button class="btn btn-secondary" onclick="showStep(2)">Back</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 5: Success -->
+        <div id="step5" class="step">
+            <div class="card border-success">
+                <div class="card-header bg-success text-white">
+                    <h4>✓ Test Created Successfully!</h4>
+                </div>
+                <div class="card-body">
+                    <p><strong>Test Name:</strong> <span id="finalTestName"></span></p>
+                    <p><strong>Total Questions:</strong> <span id="finalQuestions"></span></p>
+                    <p><strong>Total Marks:</strong> <span id="finalMarks"></span></p>
+                    <p><strong>Exam ID:</strong> <span id="finalExamId"></span></p>
+                    <button class="btn btn-primary me-2" onclick="window.location.href='/'">Go to Dashboard</button>
+                    <button class="btn btn-secondary" onclick="location.reload()">Create Another Test</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let examId = null;
+        let marksPerQuestion = 2;
+        let allowedEmails = [];
+        let selectedLanguage = '';
+        let selectedQuestions = [];
+        const token = localStorage.getItem('token');
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        const authToken = token || user.token;
+
+        if (!authToken) {
+            alert('Please login first');
+            window.location.href = '/login';
+        }
+
+        // Email management
+        document.getElementById('emailInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const email = this.value.trim();
+                if (email && !allowedEmails.includes(email)) {
+                    allowedEmails.push(email);
+                    updateEmailTags();
+                    this.value = '';
+                }
+            }
+        });
+
+        function updateEmailTags() {
+            const container = document.getElementById('emailTags');
+            container.innerHTML = allowedEmails.map((email, index) => 
+                `<span class="email-tag">${email}<button onclick="removeEmail(${index})">&times;</button></span>`
+            ).join('');
+        }
+
+        function removeEmail(index) {
+            allowedEmails.splice(index, 1);
+            updateEmailTags();
+        }
+
+        async function createTest() {
+            const testName = document.getElementById('testName').value;
+            selectedLanguage = document.getElementById('language').value;
+            const testPassword = document.getElementById('testPassword').value;
+            marksPerQuestion = parseInt(document.getElementById('marksPerQuestion').value);
+            const durationHours = parseInt(document.getElementById('durationHours').value);
+
+            if (!testName || !selectedLanguage || !testPassword) {
+                alert('Please fill all required fields');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/test-creation/create', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + authToken
+                    },
+                    body: JSON.stringify({ testName, testPassword, allowedEmails, marksPerQuestion, durationHours })
+                });
+
+                const data = await response.json();
+                if (response.ok) {
+                    examId = data.examId;
+                    document.getElementById('displayTestName').textContent = testName;
+                    document.getElementById('displayLanguage').textContent = selectedLanguage;
+                    showStep(2);
+                } else {
+                    alert('Error: ' + (data.error || data.message || JSON.stringify(data)));
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+                console.error('Full error:', error);
+            }
+        }
+
+        async function loadQuestionBank() {
+            try {
+                const response = await fetch(`/api/question-bank/language/${selectedLanguage}`, {
+                    headers: { 'Authorization': 'Bearer ' + authToken }
+                });
+                
+                const data = await response.json();
+                console.log('API Response:', data);
+                
+                // Handle both array and object responses
+                const questions = Array.isArray(data) ? data : (data.questions || []);
+                
+                document.getElementById('bankLanguage').textContent = selectedLanguage;
+                const list = document.getElementById('questionBankList');
+                
+                if (!Array.isArray(questions) || questions.length === 0) {
+                    list.innerHTML = '<p class="alert alert-warning">No questions found for ' + selectedLanguage + '. Please add questions manually.</p>';
+                    showStep(3);
+                    return;
+                }
+                
+                list.innerHTML = questions.map(q => `
+                    <div class="card mb-2">
+                        <div class="card-body">
+                            <input type="checkbox" class="form-check-input me-2" value="${q.questionBankId}" onchange="toggleQuestion(${q.questionBankId})">
+                            <strong>Q:</strong> ${q.questionText}<br>
+                            <small>A: ${q.optionA} | B: ${q.optionB} | C: ${q.optionC} | D: ${q.optionD}</small><br>
+                            <small class="text-success">Correct: ${q.correctAnswer} | Marks: ${q.marks}</small>
+                        </div>
+                    </div>
+                `).join('');
+                
+                showStep(3);
+            } catch (error) {
+                console.error('Error loading questions:', error);
+                alert('Error loading questions: ' + error.message);
+                document.getElementById('questionBankList').innerHTML = '<p class="alert alert-danger">Error loading questions. Please try again or add questions manually.</p>';
+                showStep(3);
+            }
+        }
+
+        function toggleQuestion(id) {
+            if (selectedQuestions.includes(id)) {
+                selectedQuestions = selectedQuestions.filter(q => q !== id);
+            } else {
+                selectedQuestions.push(id);
+            }
+            document.getElementById('selectedCount').textContent = selectedQuestions.length;
+        }
+
+        async function createExamFromBank() {
+            if (selectedQuestions.length === 0) {
+                alert('Please select at least one question');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/exams/from-bank', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + authToken
+                    },
+                    body: JSON.stringify({
+                        examName: document.getElementById('testName').value,
+                        description: 'Test for ' + selectedLanguage,
+                        subject: selectedLanguage,
+                        durationMinutes: parseInt(document.getElementById('durationHours').value) * 60,
+                        passingPercentage: 40,
+                        language: selectedLanguage,
+                        selectedQuestionBankIds: selectedQuestions
+                    })
+                });
+
+                const data = await response.json();
+                if (response.ok && data.success) {
+                    document.getElementById('finalTestName').textContent = data.data.examName;
+                    document.getElementById('finalQuestions').textContent = data.data.totalQuestions;
+                    document.getElementById('finalMarks').textContent = data.data.totalMarks;
+                    document.getElementById('finalExamId').textContent = data.data.examId;
+                    showStep(5);
+                } else {
+                    alert('Error: ' + (data.message || JSON.stringify(data)));
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        function showAddQuestionForm() {
+            showStep(4);
+        }
+
+        async function addQuestion() {
+            const questionText = document.getElementById('questionText').value;
+            const optionA = document.getElementById('optionA').value;
+            const optionB = document.getElementById('optionB').value;
+            const optionC = document.getElementById('optionC').value;
+            const optionD = document.getElementById('optionD').value;
+            const correctAnswer = document.getElementById('correctAnswer').value;
+
+            if (!questionText || !optionA || !optionB || !optionC || !optionD) {
+                alert('Please fill all fields');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/test-creation/add-question?marksPerQuestion=${marksPerQuestion}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + authToken
+                    },
+                    body: JSON.stringify({ examId, questionText, optionA, optionB, optionC, optionD, correctAnswer })
+                });
+
+                const data = await response.json();
+                if (response.ok) {
+                    document.getElementById('questionCount').textContent = data.totalQuestions;
+                    document.getElementById('totalMarks').textContent = data.totalMarks;
+                    clearQuestionForm();
+                    alert('Question added!');
+                } else {
+                    alert('Error: ' + (data.message || 'Failed to add question'));
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function completeTest() {
+            if (!confirm('Complete this test?')) return;
+
+            try {
+                const response = await fetch(`/api/test-creation/complete/${examId}`, {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + authToken }
+                });
+
+                const data = await response.json();
+                if (response.ok) {
+                    document.getElementById('finalTestName').textContent = data.testName;
+                    document.getElementById('finalQuestions').textContent = data.totalQuestions;
+                    document.getElementById('finalMarks').textContent = data.totalMarks;
+                    document.getElementById('finalExamId').textContent = data.examId;
+                    showStep(5);
+                } else {
+                    alert('Error: ' + (data.message || 'Failed to complete test'));
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        function clearQuestionForm() {
+            document.getElementById('questionText').value = '';
+            document.getElementById('optionA').value = '';
+            document.getElementById('optionB').value = '';
+            document.getElementById('optionC').value = '';
+            document.getElementById('optionD').value = '';
+            document.getElementById('correctAnswer').value = 'A';
+        }
+
+        function showStep(step) {
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            document.getElementById('step' + step).classList.add('active');
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = '/login';
+        }
+    </script>
+</body>
+</html>

@@ -10,6 +10,7 @@ public interface PendingRegistrationRepository extends JpaRepository<PendingRegi
     Optional<PendingRegistration> findByEmail(String email);
     Optional<PendingRegistration> findByUsername(String username);
     Optional<PendingRegistration> findByPhoneNumber(String phoneNumber);
+    Optional<PendingRegistration> findByEmailOtp(String emailOtp);
     boolean existsByEmail(String email);
     boolean existsByUsername(String username);
     boolean existsByPhoneNumber(String phoneNumber);

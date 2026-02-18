@@ -1,0 +1,6 @@
+@echo off
+echo Restarting application...
+start /B mvn spring-boot:run
+timeout /t 3 >nul
+echo Application starting on http://localhost:8081
+echo Refresh your browser in 10 seconds...

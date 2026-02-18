@@ -57,7 +57,7 @@ public class AuthServiceImpl implements AuthService {
                 )
         );
 
-        User user = userRepository.findByUsername(loginRequest.getUsername())
+        User user = userRepository.findByUsernameOrEmail(loginRequest.getUsername(), loginRequest.getUsername())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         if (!user.isEmailVerified()) {
@@ -84,7 +84,7 @@ public class AuthServiceImpl implements AuthService {
             throw new RuntimeException("Username already exists");
         }
         if (userRepository.existsByEmail(registerRequest.getEmail())) {
-            throw new RuntimeException("Email already exists");
+            throw new RuntimeException("Email already registered. Please use a different email or login with existing account.");
         }
 
         String roleName = (registerRequest.getRole() != null && !registerRequest.getRole().isEmpty()) 
@@ -130,7 +130,7 @@ public class AuthServiceImpl implements AuthService {
             throw new RuntimeException("Username already exists");
         }
         if (userRepository.existsByEmail(registerRequest.getEmail())) {
-            throw new RuntimeException("Email already exists");
+            throw new RuntimeException("This email is already registered as Student or Creator. Please use a different email address.");
         }
 
         // Get TEST_CREATOR role

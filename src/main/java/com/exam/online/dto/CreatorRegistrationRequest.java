@@ -1,13 +1,12 @@
 package com.exam.online.dto;
 
-import lombok.Data;
+import lombok.*;
 
 @Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class CreatorRegistrationRequest {
-    private String username;
+    private String name;
     private String email;
     private String password;
-    private String confirmPassword;
-    private String firstName;
-    private String lastName;
 }

@@ -27,4 +27,7 @@ public interface ResultRepository extends JpaRepository<Result, Integer> {
 
     @Query("SELECT AVG(r.percentage) FROM Result r WHERE r.exam.examId = :examId")
     Double getAveragePercentage(@Param("examId") Integer examId);
+
+    long countByStudentUserId(Integer studentId);
+    List<Result> findTop5ByStudentUserIdOrderBySubmittedAtDesc(Integer studentId);
 }

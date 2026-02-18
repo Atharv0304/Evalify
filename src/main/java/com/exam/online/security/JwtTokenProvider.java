@@ -42,6 +42,25 @@ public class JwtTokenProvider {
     }
 
     /**
+     * Generate JWT token for Creator (overloaded method)
+     */
+    public String generateToken(String email, String role) {
+        Date now = new Date();
+        Date expiryDate = new Date(now.getTime() + jwtExpiration);
+
+        SecretKey key = Keys.hmacShaKeyFor(jwtSecret.getBytes());
+
+        return Jwts.builder()
+                .setSubject(email)
+                .claim("email", email)
+                .claim("role", role)
+                .setIssuedAt(now)
+                .setExpiration(expiryDate)
+                .signWith(key, SignatureAlgorithm.HS512)
+                .compact();
+    }
+
+    /**
      * Get username from JWT token
      */
     public String getUsernameFromToken(String token) {

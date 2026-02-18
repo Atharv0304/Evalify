@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Your Email - CodeMaster</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .verify-container { max-width: 500px; width: 100%; background: #fff; border-radius: 20px; padding: 60px 50px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+        .icon-wrapper { width: 100px; height: 100px; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 30px; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        .icon-wrapper i { font-size: 50px; color: #fff; }
+        h1 { font-size: 28px; font-weight: 700; color: #1a1a1a; margin-bottom: 16px; }
+        .email-display { background: #f5f5f5; padding: 12px 20px; border-radius: 10px; margin: 20px 0; font-size: 15px; color: #333; font-weight: 500; }
+        p { color: #666; font-size: 15px; line-height: 1.6; margin-bottom: 30px; }
+        .btn-primary { width: 100%; padding: 16px; background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s; margin-bottom: 16px; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4); }
+        .btn-secondary { width: 100%; padding: 16px; background: #fff; color: #667eea; border: 2px solid #667eea; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+        .btn-secondary:hover { background: #f8f9ff; }
+        .alert { padding: 14px 16px; border-radius: 12px; margin-bottom: 20px; font-size: 14px; }
+        .alert-success { background: #efe; color: #3c3; border: 1px solid #cfc; }
+        .alert-error { background: #fee; color: #c33; border: 1px solid #fcc; }
+        .link-text { margin-top: 20px; font-size: 14px; color: #999; }
+        .link-text a { color: #667eea; text-decoration: none; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="verify-container">
+        <div class="icon-wrapper">
+            <i class="fas fa-envelope"></i>
+        </div>
+        <h1>Verify your email</h1>
+        <div class="email-display" id="emailDisplay"></div>
+        <p>We've sent a secure verification link to your email. Please check your inbox and click the link to activate your account.</p>
+        <div id="alertBox"></div>
+        <button class="btn-primary" onclick="resendEmail()">
+            <i class="fas fa-paper-plane"></i> Resend Email
+        </button>
+        <button class="btn-secondary" onclick="changeEmail()">
+            <i class="fas fa-edit"></i> Change Email Address
+        </button>
+        <div class="link-text">
+            Didn't receive the email? Check your spam folder or <a href="/login">return to login</a>
+        </div>
+    </div>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const email = urlParams.get('email');
+        
+        if (email) {
+            document.getElementById('emailDisplay').textContent = email;
+        } else {
+            window.location.href = '/register';
+        }
+        
+        function showAlert(message, type) {
+            document.getElementById('alertBox').innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+            setTimeout(() => document.getElementById('alertBox').innerHTML = '', 5000);
+        }
+        
+        async function resendEmail() {
+            try {
+                const response = await fetch('/api/auth/resend-verification', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+                const result = await response.json();
+                if (result.success) {
+                    showAlert('Verification email sent successfully!', 'success');
+                } else {
+                    showAlert(result.message || 'Failed to resend email', 'error');
+                }
+            } catch (error) {
+                showAlert('Network error. Please try again.', 'error');
+            }
+        }
+        
+        function changeEmail() {
+            window.location.href = '/register';
+        }
+    </script>
+</body>
+</html>

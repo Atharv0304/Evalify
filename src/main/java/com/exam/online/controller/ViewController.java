@@ -8,27 +8,32 @@ public class ViewController {
 
     @GetMapping("/")
     public String index() {
-        return "index";
+        return "landing";
     }
 
     @GetMapping("/login")
     public String login() {
-        return "login";
+        return "auth-login";
     }
 
     @GetMapping("/register")
     public String register() {
-        return "role-selection";
+        return "role-selection-new";
     }
 
-    @GetMapping("/register-student")
-    public String registerStudent() {
-        return "register-new";
+    @GetMapping("/register/student")
+    public String registerStudentNew() {
+        return "auth-student-register";
     }
 
-    @GetMapping("/register-creator")
-    public String registerCreator() {
-        return "register-creator";
+    @GetMapping("/register/creator")
+    public String registerCreatorNew() {
+        return "auth-creator-register";
+    }
+
+    @GetMapping("/auth/verify-email")
+    public String verifyEmailPage() {
+        return "auth-verify-otp";
     }
 
     @GetMapping("/exams")
@@ -38,7 +43,7 @@ public class ViewController {
 
     @GetMapping("/student/dashboard")
     public String studentDashboard() {
-        return "student-dashboard";
+        return "student-dashboard-new";
     }
 
     @GetMapping("/my-results")
@@ -94,5 +99,25 @@ public class ViewController {
     @GetMapping("/verify-email")
     public String verifyEmail() {
         return "verify-email";
+    }
+
+    @GetMapping("/admin/dashboard")
+    public String creatorDashboard() {
+        return "creator-dashboard-new";
+    }
+
+    @GetMapping("/creator/dashboard")
+    public String creatorDashboardNew() {
+        return "creator-dashboard-new";
+    }
+
+    @GetMapping("/admin/create-exam")
+    public String createExam() {
+        return "create-exam";
+    }
+
+    @GetMapping("/creator/create-batch")
+    public String createBatch() {
+        return "creator-create-batch";
     }
 }

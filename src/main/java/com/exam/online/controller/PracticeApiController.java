@@ -65,4 +65,10 @@ public class PracticeApiController {
         practiceService.endSession(sessionId);
         return ResponseEntity.ok(Map.of("success", true, "message", "Session ended"));
     }
+    
+    @GetMapping("/questions/count")
+    public ResponseEntity<Map<String, Object>> getQuestionsCount() {
+        Map<String, Object> counts = practiceService.getQuestionsCountByLanguage();
+        return ResponseEntity.ok(counts);
+    }
 }

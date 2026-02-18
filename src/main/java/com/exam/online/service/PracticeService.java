@@ -120,4 +120,17 @@ public class PracticeService {
     public void endSession(String sessionId) {
         activeSessions.remove(sessionId);
     }
+    
+    public Map<String, Object> getQuestionsCountByLanguage() {
+        Map<String, Object> result = new HashMap<>();
+        String[] languages = {"Java", "Python", "C", "C++", "JavaScript"};
+        
+        for (String lang : languages) {
+            long count = practiceQuestionRepository.findByLanguageAndIsActiveTrue(lang).size();
+            result.put(lang, count);
+        }
+        
+        result.put("success", true);
+        return result;
+    }
 }

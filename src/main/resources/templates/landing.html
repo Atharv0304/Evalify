@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeMaster - Programming Practice & Test Platform</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        /* Navbar */
+        .navbar { background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.1); padding: 1rem 0; }
+        .navbar-brand { font-size: 1.5rem; font-weight: bold; color: #667eea !important; }
+        .nav-link { color: #333 !important; margin: 0 10px; transition: color 0.3s; }
+        .nav-link:hover { color: #667eea !important; }
+        .btn-login { background: transparent; border: 2px solid #667eea; color: #667eea; padding: 8px 25px; border-radius: 25px; }
+        .btn-login:hover { background: #667eea; color: #fff; }
+        .btn-register { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; padding: 8px 25px; border-radius: 25px; border: none; }
+        .btn-register:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4); }
+        
+        /* Hero Section */
+        .hero { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; padding: 100px 0; min-height: 600px; display: flex; align-items: center; }
+        .hero h1 { font-size: 3.5rem; font-weight: bold; margin-bottom: 20px; }
+        .hero p { font-size: 1.3rem; margin-bottom: 30px; opacity: 0.9; }
+        .hero-buttons .btn { margin: 10px; padding: 15px 40px; font-size: 1.1rem; border-radius: 30px; }
+        .btn-hero-primary { background: #fff; color: #667eea; border: none; }
+        .btn-hero-primary:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .btn-hero-secondary { background: transparent; color: #fff; border: 2px solid #fff; }
+        .btn-hero-secondary:hover { background: #fff; color: #667eea; }
+        
+        /* Features Section */
+        .features { padding: 80px 0; background: #f8f9fa; }
+        .section-title { text-align: center; margin-bottom: 60px; }
+        .section-title h2 { font-size: 2.5rem; font-weight: bold; color: #333; }
+        .section-title p { font-size: 1.1rem; color: #666; }
+        .feature-card { background: #fff; border-radius: 15px; padding: 40px 30px; text-align: center; transition: all 0.3s; box-shadow: 0 5px 20px rgba(0,0,0,0.08); height: 100%; }
+        .feature-card:hover { transform: translateY(-10px); box-shadow: 0 15px 40px rgba(0,0,0,0.15); }
+        .feature-icon { width: 80px; height: 80px; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; }
+        .feature-icon i { font-size: 2rem; color: #fff; }
+        .feature-card h5 { font-size: 1.3rem; font-weight: bold; margin-bottom: 15px; color: #333; }
+        .feature-card p { color: #666; line-height: 1.6; }
+        
+        /* Roles Section */
+        .roles { padding: 80px 0; }
+        .role-card { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; border-radius: 20px; padding: 50px 40px; text-align: center; transition: all 0.3s; }
+        .role-card:hover { transform: scale(1.05); box-shadow: 0 20px 50px rgba(102, 126, 234, 0.3); }
+        .role-card i { font-size: 4rem; margin-bottom: 20px; }
+        .role-card h3 { font-size: 2rem; margin-bottom: 20px; }
+        .role-card ul { list-style: none; text-align: left; margin: 30px 0; }
+        .role-card ul li { padding: 10px 0; font-size: 1.1rem; }
+        .role-card ul li i { margin-right: 10px; color: #ffd700; }
+        
+        /* Stats Section */
+        .stats { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; padding: 60px 0; }
+        .stat-item { text-align: center; }
+        .stat-number { font-size: 3rem; font-weight: bold; }
+        .stat-label { font-size: 1.2rem; opacity: 0.9; }
+        
+        /* CTA Section */
+        .cta { padding: 80px 0; background: #f8f9fa; }
+        .cta h2 { font-size: 2.5rem; font-weight: bold; margin-bottom: 20px; }
+        .cta p { font-size: 1.2rem; color: #666; margin-bottom: 30px; }
+        
+        /* Footer */
+        .footer { background: #2c3e50; color: #fff; padding: 40px 0; }
+        .footer a { color: #fff; text-decoration: none; }
+        .footer a:hover { color: #667eea; }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-light sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="/"><i class="fas fa-code"></i> CodeMaster</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto align-items-center">
+                    <li class="nav-item"><a class="nav-link" href="#features">Features</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#roles">For You</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#about">About</a></li>
+                    <li class="nav-item ms-3"><a href="/login" class="btn btn-login">Login</a></li>
+                    <li class="nav-item ms-2"><a href="/register" class="btn btn-register">Get Started</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-lg-6">
+                    <h1>Master Programming Through Practice</h1>
+                    <p>Practice coding problems, take tests, and track your progress. Join thousands of students improving their programming skills.</p>
+                    <div class="hero-buttons">
+                        <a href="/register" class="btn btn-hero-primary">Start Learning Free</a>
+                        <a href="#features" class="btn btn-hero-secondary">Learn More</a>
+                    </div>
+                </div>
+                <div class="col-lg-6 text-center">
+                    <i class="fas fa-laptop-code" style="font-size: 15rem; opacity: 0.2;"></i>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features" id="features">
+        <div class="container">
+            <div class="section-title">
+                <h2>Why Choose CodeMaster?</h2>
+                <p>Everything you need to excel in programming</p>
+            </div>
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="feature-icon"><i class="fas fa-code"></i></div>
+                        <h5>Multiple Languages</h5>
+                        <p>Practice in C, C++, Java, Python, JavaScript and more</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="feature-icon"><i class="fas fa-chart-line"></i></div>
+                        <h5>Progress Tracking</h5>
+                        <p>Monitor your improvement with detailed analytics and charts</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="feature-icon"><i class="fas fa-clock"></i></div>
+                        <h5>Timed Tests</h5>
+                        <p>Simulate real exam conditions with time-limited assessments</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="feature-icon"><i class="fas fa-users"></i></div>
+                        <h5>Batch Learning</h5>
+                        <p>Join batches and learn together with your peers</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="feature-icon"><i class="fas fa-shield-alt"></i></div>
+                        <h5>Secure Platform</h5>
+                        <p>Enterprise-grade security with JWT authentication</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="feature-icon"><i class="fas fa-mobile-alt"></i></div>
+                        <h5>Responsive Design</h5>
+                        <p>Practice anywhere on any device - mobile, tablet, or desktop</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Roles Section -->
+    <section class="roles" id="roles">
+        <div class="container">
+            <div class="section-title">
+                <h2>Built For Everyone</h2>
+                <p>Whether you're learning or teaching, we've got you covered</p>
+            </div>
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="role-card">
+                        <i class="fas fa-user-graduate"></i>
+                        <h3>For Students</h3>
+                        <ul>
+                            <li><i class="fas fa-check-circle"></i> Practice unlimited questions</li>
+                            <li><i class="fas fa-check-circle"></i> Take tests and get instant results</li>
+                            <li><i class="fas fa-check-circle"></i> Track your progress over time</li>
+                            <li><i class="fas fa-check-circle"></i> Join batches and compete</li>
+                            <li><i class="fas fa-check-circle"></i> Get detailed performance analytics</li>
+                        </ul>
+                        <a href="/register?role=student" class="btn btn-light btn-lg">Register as Student</a>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="role-card">
+                        <i class="fas fa-chalkboard-teacher"></i>
+                        <h3>For Creators</h3>
+                        <ul>
+                            <li><i class="fas fa-check-circle"></i> Create and manage batches</li>
+                            <li><i class="fas fa-check-circle"></i> Design custom tests</li>
+                            <li><i class="fas fa-check-circle"></i> Invite students via email</li>
+                            <li><i class="fas fa-check-circle"></i> Monitor student performance</li>
+                            <li><i class="fas fa-check-circle"></i> Access detailed analytics</li>
+                        </ul>
+                        <a href="/register?role=creator" class="btn btn-light btn-lg">Register as Creator</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section class="stats">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-3 stat-item">
+                    <div class="stat-number">10K+</div>
+                    <div class="stat-label">Active Students</div>
+                </div>
+                <div class="col-md-3 stat-item">
+                    <div class="stat-number">500+</div>
+                    <div class="stat-label">Expert Creators</div>
+                </div>
+                <div class="col-md-3 stat-item">
+                    <div class="stat-number">50K+</div>
+                    <div class="stat-label">Practice Questions</div>
+                </div>
+                <div class="col-md-3 stat-item">
+                    <div class="stat-number">95%</div>
+                    <div class="stat-label">Success Rate</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="cta text-center">
+        <div class="container">
+            <h2>Ready to Start Your Journey?</h2>
+            <p>Join thousands of students and creators today</p>
+            <a href="/register" class="btn btn-register btn-lg px-5 py-3">Get Started Now - It's Free!</a>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4">
+                    <h5><i class="fas fa-code"></i> CodeMaster</h5>
+                    <p>Empowering programmers worldwide</p>
+                </div>
+                <div class="col-md-4">
+                    <h5>Quick Links</h5>
+                    <ul class="list-unstyled">
+                        <li><a href="#features">Features</a></li>
+                        <li><a href="#roles">For You</a></li>
+                        <li><a href="/login">Login</a></li>
+                        <li><a href="/register">Register</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <h5>Contact</h5>
+                    <p><i class="fas fa-envelope"></i> support@codemaster.com</p>
+                    <p><i class="fas fa-phone"></i> +1 (555) 123-4567</p>
+                </div>
+            </div>
+            <hr style="border-color: rgba(255,255,255,0.1); margin: 30px 0;">
+            <div class="text-center">
+                <p>&copy; 2024 CodeMaster. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

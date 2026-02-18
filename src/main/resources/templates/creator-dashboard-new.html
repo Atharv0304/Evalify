@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Creator Dashboard - CodeMaster</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { background: #f8f9fa; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .navbar { background: linear-gradient(135deg, #667eea, #764ba2); box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .navbar-brand, .nav-link { color: #fff !important; }
+        .sidebar { background: #fff; min-height: calc(100vh - 56px); padding: 20px; box-shadow: 2px 0 10px rgba(0,0,0,0.05); }
+        .sidebar .nav-link { color: #333; padding: 12px 20px; border-radius: 8px; margin-bottom: 5px; transition: all 0.3s; }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; }
+        .stat-card { background: #fff; border-radius: 15px; padding: 25px; box-shadow: 0 5px 20px rgba(0,0,0,0.08); margin-bottom: 20px; transition: all 0.3s; }
+        .stat-card:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(0,0,0,0.15); }
+        .stat-icon { width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+        .stat-value { font-size: 2rem; font-weight: bold; margin: 10px 0; }
+        .stat-label { color: #666; font-size: 0.9rem; }
+        .content-card { background: #fff; border-radius: 15px; padding: 25px; box-shadow: 0 5px 20px rgba(0,0,0,0.08); margin-bottom: 20px; }
+        .batch-card { background: #fff; border-radius: 10px; padding: 20px; margin-bottom: 15px; box-shadow: 0 3px 10px rgba(0,0,0,0.08); transition: all 0.3s; }
+        .batch-card:hover { box-shadow: 0 5px 20px rgba(0,0,0,0.15); }
+        .btn-primary-custom { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; border: none; padding: 12px 30px; border-radius: 25px; font-weight: 600; }
+        .btn-primary-custom:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4); }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/"><i class="fas fa-code"></i> CodeMaster</a>
+            <div class="ms-auto d-flex align-items-center">
+                <span class="text-white me-3"><i class="fas fa-chalkboard-teacher"></i> <span id="creatorName">Creator</span></span>
+                <button class="btn btn-outline-light btn-sm" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-2 sidebar">
+                <nav class="nav flex-column">
+                    <a class="nav-link active" href="#"><i class="fas fa-home"></i> Dashboard</a>
+                    <a class="nav-link" href="#batches"><i class="fas fa-users"></i> Batches</a>
+                    <a class="nav-link" href="#tests"><i class="fas fa-file-alt"></i> Tests</a>
+                    <a class="nav-link" href="#questions"><i class="fas fa-question-circle"></i> Questions</a>
+                    <a class="nav-link" href="#students"><i class="fas fa-user-graduate"></i> Students</a>
+                    <a class="nav-link" href="#analytics"><i class="fas fa-chart-bar"></i> Analytics</a>
+                </nav>
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-md-10 p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2>Creator Dashboard 🎓</h2>
+                    <div>
+                        <button class="btn btn-primary-custom me-2" onclick="createBatch()">
+                            <i class="fas fa-plus"></i> Create Batch
+                        </button>
+                        <button class="btn btn-outline-primary" onclick="createTest()">
+                            <i class="fas fa-plus"></i> Create Test
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stats Cards -->
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="stat-label">Total Batches</div>
+                                    <div class="stat-value" id="totalBatches">0</div>
+                                </div>
+                                <div class="stat-icon" style="background: linear-gradient(135deg, #667eea, #764ba2); color: #fff;">
+                                    <i class="fas fa-users"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="stat-label">Total Students</div>
+                                    <div class="stat-value" id="totalStudents">0</div>
+                                </div>
+                                <div class="stat-icon" style="background: linear-gradient(135deg, #11998e, #38ef7d); color: #fff;">
+                                    <i class="fas fa-user-graduate"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="stat-label">Total Tests</div>
+                                    <div class="stat-value" id="totalTests">0</div>
+                                </div>
+                                <div class="stat-icon" style="background: linear-gradient(135deg, #f093fb, #f5576c); color: #fff;">
+                                    <i class="fas fa-file-alt"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="stat-label">Avg Score</div>
+                                    <div class="stat-value" id="avgScore">0%</div>
+                                </div>
+                                <div class="stat-icon" style="background: linear-gradient(135deg, #fa709a, #fee140); color: #fff;">
+                                    <i class="fas fa-chart-line"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Batches Section -->
+                <div class="row mt-4">
+                    <div class="col-md-12">
+                        <div class="content-card">
+                            <h5 class="mb-3">My Batches</h5>
+                            <div id="batchesList">
+                                <p class="text-muted">No batches created yet</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Activity -->
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <div class="content-card">
+                            <h5 class="mb-3">Recent Tests</h5>
+                            <div id="recentTests">
+                                <p class="text-muted">No tests created yet</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="content-card">
+                            <h5 class="mb-3">Top Performing Students</h5>
+                            <div id="topStudents">
+                                <p class="text-muted">No student data available</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Batch Modal -->
+    <div class="modal fade" id="createBatchModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Create New Batch</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Batch Name *</label>
+                        <input type="text" class="form-control" id="batchName" placeholder="e.g., Java Batch 2024" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" id="batchDescription" rows="3" placeholder="Batch description..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Batch Password *</label>
+                        <input type="password" class="form-control" id="batchPassword" placeholder="Create a password for students to join" required>
+                        <small class="text-muted">Students will need this password to join the batch</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Invite Students by Email</label>
+                        <div class="input-group mb-2">
+                            <input type="email" class="form-control" id="studentEmail" placeholder="student@example.com">
+                            <button class="btn btn-outline-secondary" type="button" onclick="addEmail()">
+                                <i class="fas fa-plus"></i> Add
+                            </button>
+                        </div>
+                        <div id="emailTags"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary-custom" onclick="submitBatch()">Create Batch & Send Invitations</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const studentEmails = [];
+        
+        function addEmail() {
+            const input = document.getElementById('studentEmail');
+            const email = input.value.trim();
+            
+            if (!email) return;
+            
+            if (!email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) {
+                alert('Please enter a valid email address');
+                return;
+            }
+            
+            if (studentEmails.includes(email)) {
+                alert('Email already added');
+                return;
+            }
+            
+            studentEmails.push(email);
+            input.value = '';
+            renderEmailTags();
+        }
+        
+        function removeEmail(email) {
+            const index = studentEmails.indexOf(email);
+            if (index > -1) {
+                studentEmails.splice(index, 1);
+                renderEmailTags();
+            }
+        }
+        
+        function renderEmailTags() {
+            const container = document.getElementById('emailTags');
+            container.innerHTML = studentEmails.map(email => 
+                `<span class="badge bg-primary me-2 mb-2" style="font-size: 14px; padding: 8px 12px;">
+                    ${email}
+                    <i class="fas fa-times ms-2" style="cursor: pointer;" onclick="removeEmail('${email}')"></i>
+                </span>`
+            ).join('');
+        }
+        
+        async function loadDashboard() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/login';
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/batch/creator', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    displayBatches(data.data);
+                    updateStats(data.data);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        function displayBatches(batches) {
+            const container = document.getElementById('batchesList');
+            if (!batches || batches.length === 0) {
+                container.innerHTML = '<p class="text-muted">No batches created yet</p>';
+                return;
+            }
+
+            container.innerHTML = batches.map(batch => `
+                <div class="batch-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1">${batch.batchName}</h6>
+                            <small class="text-muted">Code: <strong>${batch.batchCode}</strong></small>
+                            <div class="mt-2">
+                                <span class="badge bg-primary">${batch.memberCount || 0} Students</span>
+                            </div>
+                        </div>
+                        <div>
+                            <button class="btn btn-sm btn-outline-primary me-2" onclick="inviteStudents(${batch.batchId})">
+                                <i class="fas fa-envelope"></i> Invite
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary" onclick="viewBatch(${batch.batchId})">
+                                <i class="fas fa-eye"></i> View
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateStats(batches) {
+            document.getElementById('totalBatches').textContent = batches.length;
+            const totalStudents = batches.reduce((sum, b) => sum + (b.memberCount || 0), 0);
+            document.getElementById('totalStudents').textContent = totalStudents;
+        }
+
+        function createBatch() {
+            new bootstrap.Modal(document.getElementById('createBatchModal')).show();
+        }
+
+        async function submitBatch() {
+            const name = document.getElementById('batchName').value.trim();
+            const description = document.getElementById('batchDescription').value.trim();
+            const password = document.getElementById('batchPassword').value;
+
+            if (!name) {
+                alert('Please enter batch name');
+                return;
+            }
+            
+            if (!password || password.length < 6) {
+                alert('Password must be at least 6 characters');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/batch/create', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    },
+                    body: JSON.stringify({ 
+                        batchName: name, 
+                        description,
+                        password,
+                        studentEmails
+                    })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    alert(`Batch created successfully! Batch Code: ${data.batchCode}`);
+                    bootstrap.Modal.getInstance(document.getElementById('createBatchModal')).hide();
+                    document.getElementById('batchName').value = '';
+                    document.getElementById('batchDescription').value = '';
+                    document.getElementById('batchPassword').value = '';
+                    studentEmails.length = 0;
+                    renderEmailTags();
+                    loadDashboard();
+                } else {
+                    alert(data.message || 'Failed to create batch');
+                }
+            } catch (error) {
+                alert('Error creating batch');
+            }
+        }
+
+        function inviteStudents(batchId) {
+            const emails = prompt('Enter student emails (comma-separated):');
+            if (emails) {
+                const emailList = emails.split(',').map(e => e.trim());
+                fetch(`/api/batch/${batchId}/invite`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    },
+                    body: JSON.stringify({ emails: emailList })
+                }).then(r => r.json()).then(d => alert(d.message));
+            }
+        }
+
+        function createTest() {
+            window.location.href = '/admin/create-exam';
+        }
+
+        function viewBatch(batchId) {
+            alert('Batch details view - Coming soon!');
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = '/login';
+        }
+
+        document.addEventListener('DOMContentLoaded', loadDashboard);
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

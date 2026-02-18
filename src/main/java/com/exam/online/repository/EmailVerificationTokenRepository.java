@@ -8,7 +8,7 @@ import org.springframework.stereotype.Repository;
 import java.util.Optional;
 
 @Repository
-public interface EmailVerificationTokenRepository extends JpaRepository<EmailVerificationToken, Long> {
+public interface EmailVerificationTokenRepository extends JpaRepository<EmailVerificationToken, Integer> {
     Optional<EmailVerificationToken> findByOtp(String otp);
     Optional<EmailVerificationToken> findByUser(User user);
     java.util.List<EmailVerificationToken> findByUserAndUsed(User user, boolean used);

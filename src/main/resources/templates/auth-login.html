@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - CodeMaster</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .login-container { max-width: 450px; width: 100%; background: #fff; border-radius: 20px; padding: 50px 40px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+        .logo { text-align: center; font-size: 32px; font-weight: 700; margin-bottom: 10px; }
+        .form-header { text-align: center; margin-bottom: 40px; }
+        .form-header h2 { font-size: 28px; font-weight: 700; color: #1a1a1a; margin-bottom: 8px; }
+        .form-header p { color: #666; font-size: 15px; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 30px; }
+        .tab { flex: 1; padding: 12px; background: #f5f5f5; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.3s; color: #666; }
+        .tab.active { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-size: 14px; font-weight: 500; color: #333; margin-bottom: 8px; }
+        .form-group input { width: 100%; padding: 14px 16px; border: 2px solid #e0e0e0; border-radius: 12px; font-size: 15px; transition: all 0.3s; font-family: 'Inter', sans-serif; }
+        .form-group input:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1); }
+        .password-wrapper { position: relative; }
+        .password-toggle { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); cursor: pointer; color: #999; }
+        .forgot-password { text-align: right; margin-bottom: 24px; }
+        .forgot-password a { color: #667eea; text-decoration: none; font-size: 14px; font-weight: 500; }
+        .btn-primary { width: 100%; padding: 16px; background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s; margin-bottom: 20px; }
+        .btn-primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4); }
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-primary.loading { position: relative; color: transparent; }
+        .btn-primary.loading::after { content: ''; position: absolute; width: 20px; height: 20px; top: 50%; left: 50%; margin-left: -10px; margin-top: -10px; border: 3px solid #fff; border-radius: 50%; border-top-color: transparent; animation: spin 0.6s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .divider { text-align: center; margin: 24px 0; position: relative; }
+        .divider::before { content: ''; position: absolute; left: 0; top: 50%; width: 100%; height: 1px; background: #e0e0e0; }
+        .divider span { background: #fff; padding: 0 16px; color: #999; font-size: 14px; position: relative; }
+        .social-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+        .btn-social { padding: 12px; border: 2px solid #e0e0e0; border-radius: 12px; background: #fff; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.3s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-social:hover { border-color: #667eea; background: #f8f9ff; }
+        .register-link { text-align: center; font-size: 14px; color: #666; }
+        .register-link a { color: #667eea; text-decoration: none; font-weight: 600; }
+        .alert { padding: 14px 16px; border-radius: 12px; margin-bottom: 20px; font-size: 14px; }
+        .alert-error { background: #fee; color: #c33; border: 1px solid #fcc; }
+        .alert-success { background: #efe; color: #3c3; border: 1px solid #cfc; }
+        #passwordForm { display: block; }
+        #magicLinkForm { display: none; }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="logo">🎓 CodeMaster</div>
+        <div class="form-header">
+            <h2>Welcome back</h2>
+            <p>Sign in to continue your journey</p>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('password')">Password</button>
+            <button class="tab" onclick="switchTab('magic')">Magic Link</button>
+        </div>
+        
+        <div id="alertBox"></div>
+        
+        <form id="passwordForm">
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" id="emailPassword" placeholder="you@example.com" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <div class="password-wrapper">
+                    <input type="password" id="password" placeholder="Enter your password" required>
+                    <i class="fas fa-eye password-toggle" onclick="togglePassword()"></i>
+                </div>
+            </div>
+            <div class="forgot-password">
+                <a href="#">Forgot password?</a>
+            </div>
+            <button type="submit" class="btn-primary" id="loginBtn">Sign In</button>
+        </form>
+        
+        <form id="magicLinkForm">
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" id="emailMagic" placeholder="you@example.com" required>
+            </div>
+            <p style="font-size: 14px; color: #666; margin-bottom: 20px;">We'll send you a secure login link to your email</p>
+            <button type="submit" class="btn-primary" id="magicBtn">Send Login Link</button>
+        </form>
+        
+        <div class="divider"><span>or continue with</span></div>
+        
+        <div class="social-buttons">
+            <button class="btn-social" onclick="alert('Google Sign-in coming soon!')"><i class="fab fa-google"></i> Google</button>
+            <button class="btn-social" onclick="alert('GitHub Sign-in coming soon!')"><i class="fab fa-github"></i> GitHub</button>
+        </div>
+        
+        <div class="register-link">
+            Don't have an account? <a href="/register">Sign up</a>
+        </div>
+    </div>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('verified') === 'true') {
+            showAlert('Email verified successfully! Please login.', 'success');
+        } else if (urlParams.get('verified') === 'false') {
+            showAlert('Email verification failed. Please try again.', 'error');
+        }
+        
+        function switchTab(type) {
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            
+            if (type === 'password') {
+                document.getElementById('passwordForm').style.display = 'block';
+                document.getElementById('magicLinkForm').style.display = 'none';
+            } else {
+                document.getElementById('passwordForm').style.display = 'none';
+                document.getElementById('magicLinkForm').style.display = 'block';
+            }
+        }
+        
+        function togglePassword() {
+            const field = document.getElementById('password');
+            const icon = event.currentTarget;
+            if (field.type === 'password') {
+                field.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                field.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+        
+        function showAlert(message, type) {
+            document.getElementById('alertBox').innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+        }
+        
+        document.getElementById('passwordForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const email = document.getElementById('emailPassword').value.trim();
+            const password = document.getElementById('password').value;
+            const loginBtn = document.getElementById('loginBtn');
+            
+            loginBtn.disabled = true;
+            loginBtn.classList.add('loading');
+            
+            try {
+                // Try regular user login first
+                let response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: email, password })
+                });
+                let result = await response.json();
+                
+                // If regular login fails, try creator login
+                if (!result.success || response.status === 401) {
+                    response = await fetch('/api/creator/login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email, password })
+                    });
+                    result = await response.json();
+                    
+                    if (result.token) {
+                        localStorage.setItem('token', result.token);
+                        localStorage.setItem('userId', result.id);
+                        localStorage.setItem('userRole', 'CREATOR');
+                        window.location.href = '/creator/dashboard';
+                        return;
+                    }
+                }
+                
+                if (result.success && result.data) {
+                    localStorage.setItem('token', result.data.token);
+                    localStorage.setItem('userId', result.data.userId);
+                    localStorage.setItem('userRole', result.data.roleId);
+                    const roleId = result.data.roleId;
+                    if (roleId === '3') window.location.href = '/student/dashboard';
+                    else if (roleId === '2') window.location.href = '/creator/dashboard';
+                    else window.location.href = '/admin/dashboard';
+                } else {
+                    const errorMsg = result.message || result.error || 'Login failed';
+                    if (errorMsg.includes('verify your email')) {
+                        showAlert('Please verify your email first. Check your inbox for the verification link or OTP.', 'error');
+                    } else {
+                        showAlert(errorMsg, 'error');
+                    }
+                    loginBtn.disabled = false;
+                    loginBtn.classList.remove('loading');
+                }
+            } catch (error) {
+                showAlert('Network error. Please try again.', 'error');
+                loginBtn.disabled = false;
+                loginBtn.classList.remove('loading');
+            }
+        });
+        
+        document.getElementById('magicLinkForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const email = document.getElementById('emailMagic').value.trim();
+            const magicBtn = document.getElementById('magicBtn');
+            
+            magicBtn.disabled = true;
+            magicBtn.classList.add('loading');
+            
+            try {
+                const response = await fetch('/api/auth/magic-link', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+                const result = await response.json();
+                if (result.success) {
+                    showAlert('Login link sent to your email!', 'success');
+                } else {
+                    showAlert(result.message || 'Failed to send link', 'error');
+                }
+                magicBtn.disabled = false;
+                magicBtn.classList.remove('loading');
+            } catch (error) {
+                showAlert('Network error. Please try again.', 'error');
+                magicBtn.disabled = false;
+                magicBtn.classList.remove('loading');
+            }
+        });
+    </script>
+</body>
+</html>

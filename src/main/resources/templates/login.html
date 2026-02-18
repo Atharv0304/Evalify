@@ -20,18 +20,30 @@
                 <div class="card shadow">
                     <div class="card-body p-5">
                         <h2 class="text-center mb-4">Login</h2>
+                        <div id="verificationSuccess" class="alert alert-success" style="display:none;">
+                            <i class="fas fa-check-circle"></i> Email verified successfully! You can now login.
+                        </div>
+                        <div id="verificationError" class="alert alert-danger" style="display:none;"></div>
                         <div class="alert alert-info">
                             <i class="fas fa-info-circle"></i> New user? <a href="/register">Register first</a>
                         </div>
                         <div id="loginError" class="alert alert-danger" style="display:none;"></div>
                         <form id="loginForm">
                             <div class="mb-3">
-                                <label class="form-label">Username</label>
-                                <input type="text" class="form-control" id="username" required>
+                                <label class="form-label">Email</label>
+                                <input type="email" class="form-control" id="email" required>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Password</label>
                                 <input type="password" class="form-control" id="password" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Login As</label>
+                                <select class="form-select" id="loginType" required>
+                                    <option value="creator">Creator</option>
+                                    <option value="student">Student</option>
+                                    <option value="admin">Admin</option>
+                                </select>
                             </div>
                             <button type="submit" class="btn btn-primary w-100">Login</button>
                         </form>
@@ -44,41 +56,72 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        // Check for verification status in URL
+        document.addEventListener('DOMContentLoaded', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const verified = urlParams.get('verified');
+            const error = urlParams.get('error');
+            
+            if (verified === 'true') {
+                document.getElementById('verificationSuccess').style.display = 'block';
+            } else if (verified === 'false' && error) {
+                document.getElementById('verificationError').textContent = decodeURIComponent(error);
+                document.getElementById('verificationError').style.display = 'block';
+            }
+        });
+        
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const username = document.getElementById('username').value;
+            const email = document.getElementById('email').value;
             const password = document.getElementById('password').value;
+            const loginType = document.getElementById('loginType').value;
             
             try {
-                const response = await fetch('/api/auth/login', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({username, password})
-                });
+                let response, data;
                 
-                const data = await response.json();
-                
-                if (data.success) {
-                    localStorage.setItem('token', data.data.token);
-                    localStorage.setItem('user', JSON.stringify(data.data));
+                if (loginType === 'creator') {
+                    response = await fetch('/api/creator/login', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({email, password})
+                    });
+                    data = await response.json();
                     
-                    // Redirect based on role
-                    const role = data.data.role;
-                    if (role === 'STUDENT') {
-                        window.location.href = '/student/dashboard';
-                    } else if (role === 'TEST_CREATOR') {
-                        window.location.href = '/creator/dashboard';
-                    } else if (role === 'ADMIN') {
+                    if (data.token) {
+                        localStorage.setItem('token', data.token);
+                        localStorage.setItem('user', JSON.stringify(data));
                         window.location.href = '/admin/dashboard';
                     } else {
-                        window.location.href = '/student/dashboard';
+                        document.getElementById('loginError').textContent = data.message || 'Login failed';
+                        document.getElementById('loginError').style.display = 'block';
                     }
                 } else {
-                    document.getElementById('loginError').textContent = data.message || 'Login failed';
-                    document.getElementById('loginError').style.display = 'block';
+                    response = await fetch('/api/auth/login', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({username: email, password})
+                    });
+                    data = await response.json();
+                    
+                    if (data.success) {
+                        localStorage.setItem('token', data.data.token);
+                        localStorage.setItem('user', JSON.stringify(data.data));
+                        
+                        const role = data.data.role;
+                        if (role === 'STUDENT') {
+                            window.location.href = '/student/dashboard';
+                        } else if (role === 'ADMIN') {
+                            window.location.href = '/admin/dashboard';
+                        } else {
+                            window.location.href = '/student/dashboard';
+                        }
+                    } else {
+                        document.getElementById('loginError').textContent = data.message || 'Login failed';
+                        document.getElementById('loginError').style.display = 'block';
+                    }
                 }
             } catch (error) {
-                document.getElementById('loginError').textContent = 'Error: ' + error.message;
+                document.getElementById('loginError').textContent = 'Login failed. Please check your credentials.';
                 document.getElementById('loginError').style.display = 'block';
             }
         });
