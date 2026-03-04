@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<<<<<<< HEAD
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
@@ -93,5 +94,36 @@
             }
         });
     </script>
+=======
+<html>
+<head>
+    <title>Register</title>
+</head>
+<body>
+
+<h2>User Registration</h2>
+
+<p style="color:red;" th:text="${error}"></p>
+<p style="color:green;" th:text="${success}"></p>
+
+<form method="post" action="/do-register">
+
+    <input type="text" name="name" placeholder="Full Name" required /><br><br>
+
+    <input type="email" name="email" placeholder="Email" required /><br><br>
+
+    <input type="password" name="password" placeholder="Password" required /><br><br>
+
+    <label>Select Role:</label><br>
+    <input type="radio" name="role" value="CANDIDATE" required /> Candidate<br>
+    <input type="radio" name="role" value="COMPANY" required /> Company<br><br>
+
+    <button type="submit">Register</button>
+</form>
+
+<br>
+<a href="/login">Back to Login</a>
+
+>>>>>>> 10b161100b5aafa262551d49a69a7276b2e7a2cf
 </body>
 </html>

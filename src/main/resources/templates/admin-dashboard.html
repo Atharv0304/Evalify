@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Admin Dashboard</title>
+</head>
+<body>
+
+<h1>👑 Admin Dashboard</h1>
+
+<hr>
+
+<!-- ================== PENDING COMPANY APPROVAL ================== -->
+<h2>Pending Company Approvals</h2>
+
+<table border="1">
+    <tr>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Action</th>
+    </tr>
+
+    <tr th:each="company : ${companies}">
+        <td th:text="${company.name}"></td>
+        <td th:text="${company.email}"></td>
+        <td>
+            <a th:href="@{/admin/approve/{id}(id=${company.id})}">
+                ✅ Approve
+            </a>
+        </td>
+    </tr>
+</table>
+
+<hr>
+
+<!-- ================== CREATE EXAM ================== -->
+<h2>Create New Exam</h2>
+
+<form th:action="@{/admin/exam/save}" method="post">
+
+    <input type="text" name="title" placeholder="Exam Title" required /><br><br>
+
+    <input type="number" name="duration" placeholder="Duration (minutes)" required /><br><br>
+
+    <input type="text" name="password" placeholder="Exam Password" required /><br><br>
+
+    <button type="submit">Create Exam</button>
+</form>
+
+<hr>
+
+<!-- ================== ALL EXAMS LIST ================== -->
+<h2>All Exams</h2>
+
+<table border="1">
+    <tr>
+        <th>Title</th>
+        <th>Duration</th>
+        <th>Password</th>
+        <th>Actions</th>
+    </tr>
+
+    <tr th:each="exam : ${exams}">
+        <td th:text="${exam.title}"></td>
+        <td th:text="${exam.duration} + ' min'"></td>
+        <td th:text="${exam.password}"></td>
+        <td>
+            <a th:href="@{/admin/exam/{id}/questions(id=${exam.id})}">
+                ➕ Add Questions
+            </a>
+        </td>
+    </tr>
+</table>
+
+<hr>
+
+<a href="/logout">🚪 Logout</a>
+
+</body>
+</html>

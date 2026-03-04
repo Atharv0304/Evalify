@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<<<<<<< HEAD
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -442,5 +443,38 @@
             window.location.href = '/login';
         }
     </script>
+=======
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Create Exam</title>
+</head>
+<body>
+
+<h2>Create Exam</h2>
+
+<form th:action="@{/admin/exam/save}" method="post" th:object="${exam}">
+
+    <label>Exam Title</label><br>
+    <input type="text" th:field="*{title}" required><br><br>
+
+    <label>Duration (minutes)</label><br>
+    <input type="number" th:field="*{duration}" required><br><br>
+
+    <label>Total Marks</label><br>
+    <input type="number" th:field="*{totalMarks}" required><br><br>
+
+    <label>Exam Type</label><br>
+    <select th:field="*{examType}">
+        <option th:each="t : ${types}"
+                th:value="${t}"
+                th:text="${t}">
+        </option>
+    </select><br><br>
+
+    <button type="submit">Create Exam</button>
+
+</form>
+
+>>>>>>> 10b161100b5aafa262551d49a69a7276b2e7a2cf
 </body>
 </html>
