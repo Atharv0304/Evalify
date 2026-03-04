@@ -155,21 +155,49 @@
             
             const batchName = document.getElementById('batchName').value.trim();
             const description = document.getElementById('description').value.trim();
-            const password = document.getElementById('batchPassword').value;
+            const batchPassword = document.getElementById('batchPassword').value;
             
-            if (!batchName || !password) {
+            console.log('=== FORM VALUES ===');
+            console.log('Batch Name:', batchName);
+            console.log('Batch Password:', batchPassword);
+            console.log('Password Length:', batchPassword ? batchPassword.length : 0);
+            console.log('==================');
+            
+            if (!batchName || !batchPassword) {
                 showAlert('Please fill in all required fields', 'error');
                 return;
             }
             
-            if (password.length < 6) {
+            if (batchPassword.length < 6) {
                 showAlert('Password must be at least 6 characters', 'error');
+                return;
+            }
+            
+            if (emails.length === 0) {
+                showAlert('Please add at least one student email', 'error');
                 return;
             }
             
             const submitBtn = document.getElementById('submitBtn');
             submitBtn.disabled = true;
             submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating...';
+            
+            const requestBody = {
+                batchName: batchName,
+                batchPassword: batchPassword,
+                description: description,
+                studentEmails: emails
+            };
+            
+            console.log('=== BATCH CREATION REQUEST ===');
+            console.log('Request Body:', JSON.stringify(requestBody, null, 2));
+            console.log('Batch Name:', batchName);
+            console.log('Batch Password:', batchPassword);
+            console.log('Password Length:', batchPassword.length);
+            console.log('Description:', description);
+            console.log('Student Emails:', emails);
+            console.log('Email Count:', emails.length);
+            console.log('==============================');
             
             try {
                 const response = await fetch('/api/batch/create', {
@@ -178,23 +206,24 @@
                         'Content-Type': 'application/json',
                         'Authorization': 'Bearer ' + localStorage.getItem('token')
                     },
-                    body: JSON.stringify({
-                        batchName,
-                        description,
-                        password,
-                        studentEmails: emails
-                    })
+                    body: JSON.stringify(requestBody)
                 });
                 
-                const result = await response.json();
+                console.log('Response Status:', response.status);
+                console.log('Response OK:', response.ok);
                 
-                if (result.success) {
-                    showAlert(`✅ Batch created successfully! Batch Code: ${result.batchCode}`, 'success');
+                const result = await response.json();
+                console.log('Response Body:', result);
+                
+                if (response.ok && result.success) {
+                    const batchCode = result.data?.batchCode || 'N/A';
+                    showAlert(`✅ Batch created successfully! Batch Code: ${batchCode}`, 'success');
                     setTimeout(() => {
                         window.location.href = '/creator/dashboard';
                     }, 2000);
                 } else {
-                    showAlert(result.message || 'Failed to create batch', 'error');
+                    const errorMsg = result.message || result.error || 'Failed to create batch';
+                    showAlert(errorMsg, 'error');
                     submitBtn.disabled = false;
                     submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Create Batch & Send Invitations';
                 }

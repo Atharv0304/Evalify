@@ -63,10 +63,21 @@ public class TestCreationService {
 
     @Transactional
     public Map<String, Object> createTestByUsername(CreateTestDTO dto, String usernameOrEmail) {
+        System.out.println("Looking for user with: " + usernameOrEmail);
+        
+        // Try to find in users table first
         User creator = userRepository.findByUsername(usernameOrEmail)
                 .or(() -> userRepository.findByEmail(usernameOrEmail))
-                .orElseThrow(() -> new RuntimeException("User not found"));
-        return createTest(dto, creator.getUserId());
+                .orElse(null);
+        
+        if (creator != null) {
+            System.out.println("Found user in users table: " + creator.getUserId());
+            return createTest(dto, creator.getUserId());
+        }
+        
+        // If not found in users, check if it's a Creator from creators table
+        // Create a temporary user entry for the creator
+        throw new RuntimeException("Creator login detected. Please register as TEST_CREATOR role in the main system first.");
     }
 
     @Transactional

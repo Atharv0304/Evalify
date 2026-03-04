@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Batch API</title>
+</head>
+<body>
+    <h1>Test Batch Creation API</h1>
+    <button onclick="testBatchCreation()">Test Batch Creation</button>
+    <pre id="output"></pre>
+
+    <script>
+        async function testBatchCreation() {
+            const output = document.getElementById('output');
+            
+            const testData = {
+                batchName: "Test Batch",
+                batchPassword: "test123",
+                description: "Test Description",
+                studentEmails: ["student1@test.com", "student2@test.com"]
+            };
+            
+            output.textContent = 'Sending request...\n';
+            output.textContent += 'Request Body:\n' + JSON.stringify(testData, null, 2) + '\n\n';
+            
+            try {
+                const response = await fetch('http://localhost:9999/api/batch/create', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(testData)
+                });
+                
+                output.textContent += 'Response Status: ' + response.status + '\n';
+                output.textContent += 'Response OK: ' + response.ok + '\n\n';
+                
+                const result = await response.json();
+                output.textContent += 'Response Body:\n' + JSON.stringify(result, null, 2);
+                
+            } catch (error) {
+                output.textContent += 'Error: ' + error.message;
+            }
+        }
+    </script>
+</body>
+</html>

@@ -133,6 +133,24 @@ public class AuthController {
     }
 
     /**
+     * POST /api/auth/resend-verification - Resend OTP to email
+     * @param request containing email
+     * @return success message
+     */
+    @PostMapping("/resend-verification")
+    @ResponseBody
+    public ResponseEntity<ApiResponse> resendVerification(@RequestBody Map<String, String> request) {
+        try {
+            String email = request.get("email");
+            authService.resendVerificationOtp(email);
+            return ResponseEntity.ok(ApiResponse.success("New verification code sent to your email."));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error("Failed to resend verification", e.getMessage()));
+        }
+    }
+
+    /**
      * POST /api/auth/validate - Validate JWT token
      * @param token JWT token to validate
      * @return true if valid, false otherwise

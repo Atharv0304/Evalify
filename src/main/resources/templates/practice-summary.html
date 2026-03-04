@@ -183,16 +183,29 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            const correct = parseInt(sessionStorage.getItem('practiceCorrect') || 0);
-            const wrong = parseInt(sessionStorage.getItem('practiceWrong') || 0);
-            const total = parseInt(sessionStorage.getItem('practiceTotal') || 0);
+            const resultData = JSON.parse(sessionStorage.getItem('practiceResult') || '{}');
             
+            if (!resultData.results) {
+                alert('No result data found');
+                window.location.href = '/practice';
+                return;
+            }
+            
+            const results = resultData.results;
+            const correct = results.filter(r => r.isCorrect).length;
+            const wrong = results.filter(r => !r.isCorrect).length;
+            const total = results.length;
             const accuracy = total > 0 ? ((correct / total) * 100).toFixed(1) : 0;
             
             // Display stats
             document.getElementById('correctStat').textContent = correct;
             document.getElementById('wrongStat').textContent = wrong;
             document.getElementById('accuracyStat').textContent = accuracy + '%';
+            
+            // Store for future reference
+            sessionStorage.setItem('practiceCorrect', correct);
+            sessionStorage.setItem('practiceWrong', wrong);
+            sessionStorage.setItem('practiceTotal', total);
             
             // Determine performance level
             let badge = '';
@@ -218,6 +231,8 @@
         
         function practiceAgain() {
             sessionStorage.removeItem('practiceSessionId');
+            sessionStorage.removeItem('practiceQuestions');
+            sessionStorage.removeItem('practiceResult');
             sessionStorage.removeItem('practiceCorrect');
             sessionStorage.removeItem('practiceWrong');
             sessionStorage.removeItem('practiceTotal');

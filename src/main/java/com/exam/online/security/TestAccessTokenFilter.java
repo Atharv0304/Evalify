@@ -38,12 +38,12 @@ public class TestAccessTokenFilter extends OncePerRequestFilter {
                     
                     // Store invitation in request attribute for later use
                     request.setAttribute("testInvitation", invitation);
-                    request.setAttribute("examId", invitation.getExam().getExamId());
+                    if (invitation.getExam() != null) {
+                        request.setAttribute("examId", invitation.getExam().getExamId());
+                    }
                     request.setAttribute("candidateEmail", invitation.getCandidateEmail());
                     
-                    log.info("Valid test access token for exam: {} by: {}", 
-                        invitation.getExam().getExamId(), 
-                        invitation.getCandidateEmail());
+                    log.info("Valid test access token for candidate: {}", invitation.getCandidateEmail());
                     
                 } catch (Exception e) {
                     log.error("Invalid test access token: {}", e.getMessage());

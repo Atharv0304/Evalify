@@ -26,6 +26,18 @@
                         <input type="text" id="testName" class="form-control" placeholder="e.g., Java Fundamentals Quiz">
                     </div>
                     <div class="mb-3">
+                        <label class="form-label">Programming Language *</label>
+                        <select id="programmingLanguage" class="form-control">
+                            <option value="">-- Select Language --</option>
+                            <option value="Java">Java</option>
+                            <option value="Python">Python</option>
+                            <option value="JavaScript">JavaScript</option>
+                            <option value="C++">C++</option>
+                            <option value="C">C</option>
+                            <option value="SQL">SQL</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
                         <label class="form-label">Test Password *</label>
                         <input type="password" id="testPassword" class="form-control" placeholder="Students need this to access">
                     </div>
@@ -142,11 +154,12 @@
 
         async function createTest() {
             const testName = document.getElementById('testName').value;
+            const programmingLanguage = document.getElementById('programmingLanguage').value;
             const testPassword = document.getElementById('testPassword').value;
             marksPerQuestion = parseInt(document.getElementById('marksPerQuestion').value);
             const durationHours = parseInt(document.getElementById('durationHours').value);
 
-            if (!testName || !testPassword) {
+            if (!testName || !programmingLanguage || !testPassword) {
                 alert('Please fill all required fields');
                 return;
             }
@@ -159,7 +172,7 @@
                     'Authorization': `Bearer ${token}`
                 },
                 body: JSON.stringify({
-                    testName, testPassword, allowedEmails, marksPerQuestion, durationHours
+                    testName, programmingLanguage, testPassword, allowedEmails, marksPerQuestion, durationHours
                 })
             });
 

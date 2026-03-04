@@ -80,11 +80,14 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public void register(RegisterRequest registerRequest) {
+        // Check username
         if (userRepository.existsByUsername(registerRequest.getUsername())) {
             throw new RuntimeException("Username already exists");
         }
+        
+        // Check email - DO NOT allow duplicate registration even if unverified
         if (userRepository.existsByEmail(registerRequest.getEmail())) {
-            throw new RuntimeException("Email already registered. Please use a different email or login with existing account.");
+            throw new RuntimeException("Email already registered. Please verify your email or use a different email address.");
         }
 
         String roleName = (registerRequest.getRole() != null && !registerRequest.getRole().isEmpty()) 
@@ -107,7 +110,9 @@ public class AuthServiceImpl implements AuthService {
         User savedUser = userRepository.save(user);
         
         try {
-            String otp = String.format("%06d", (int)(Math.random() * 1000000));
+            // Generate 6-digit OTP
+            String otp = String.format("%06d", new java.util.Random().nextInt(999999));
+            
             com.exam.online.entity.EmailVerificationToken token = new com.exam.online.entity.EmailVerificationToken();
             token.setUser(savedUser);
             token.setOtp(otp);
@@ -116,7 +121,11 @@ public class AuthServiceImpl implements AuthService {
             tokenRepository.save(token);
             
             emailService.sendVerificationEmail(savedUser.getEmail(), otp);
-            System.out.println("OTP sent to email: " + savedUser.getEmail() + " | OTP: " + otp);
+            System.out.println("========================================");
+            System.out.println("OTP GENERATED FOR: " + savedUser.getEmail());
+            System.out.println("OTP CODE: " + otp);
+            System.out.println("EXPIRES AT: " + token.getExpiryDate());
+            System.out.println("========================================");
         } catch (Exception e) {
             System.err.println("Failed to send verification email: " + e.getMessage());
             e.printStackTrace();
@@ -153,29 +162,64 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    @Transactional
     public void verifyOtp(String email, String otp) {
+        System.out.println("========================================");
+        System.out.println("VERIFYING OTP FOR: " + email);
+        System.out.println("RECEIVED OTP: [" + otp + "]");
+        
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new RuntimeException("User not found with email: " + email));
         
         if (user.isEmailVerified()) {
             throw new RuntimeException("Email already verified");
         }
         
-        com.exam.online.entity.EmailVerificationToken token = tokenRepository.findByUserAndUsed(user, false)
-                .stream()
-                .filter(t -> t.getOtp().equals(otp))
-                .findFirst()
-                .orElseThrow(() -> new RuntimeException("Invalid OTP"));
+        // Get all unused tokens for this user
+        java.util.List<com.exam.online.entity.EmailVerificationToken> tokens = 
+            tokenRepository.findByUserAndUsed(user, false);
         
-        if (token.isExpired()) {
-            throw new RuntimeException("OTP has expired");
+        System.out.println("Found " + tokens.size() + " unused tokens");
+        
+        if (tokens.isEmpty()) {
+            throw new RuntimeException("No verification token found. Please request a new OTP.");
         }
         
+        // Find matching token
+        com.exam.online.entity.EmailVerificationToken matchedToken = null;
+        for (com.exam.online.entity.EmailVerificationToken t : tokens) {
+            String storedOtp = t.getOtp();
+            System.out.println("Comparing with stored OTP: [" + storedOtp + "]");
+            System.out.println("Expiry: " + t.getExpiryDate() + ", Expired: " + t.isExpired());
+            
+            if (storedOtp != null && storedOtp.trim().equals(otp.trim())) {
+                matchedToken = t;
+                System.out.println("OTP MATCHED!");
+                break;
+            }
+        }
+        
+        if (matchedToken == null) {
+            System.out.println("OTP NOT MATCHED!");
+            System.out.println("========================================");
+            throw new RuntimeException("Invalid OTP. Please check and try again.");
+        }
+        
+        if (matchedToken.isExpired()) {
+            System.out.println("OTP EXPIRED!");
+            System.out.println("========================================");
+            throw new RuntimeException("OTP has expired. Please request a new one.");
+        }
+        
+        // Mark as verified
         user.setEmailVerified(true);
         userRepository.save(user);
         
-        token.setUsed(true);
-        tokenRepository.save(token);
+        matchedToken.setUsed(true);
+        tokenRepository.save(matchedToken);
+        
+        System.out.println("EMAIL VERIFIED SUCCESSFULLY!");
+        System.out.println("========================================");
     }
 
     @Override
@@ -192,5 +236,36 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public Boolean validateToken(String token) {
         return jwtTokenProvider.validateToken(token);
+    }
+
+    @Override
+    @Transactional
+    public void resendVerificationOtp(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        
+        if (user.isEmailVerified()) {
+            throw new RuntimeException("Email already verified");
+        }
+        
+        // Delete old tokens
+        tokenRepository.findByUser(user).ifPresent(tokenRepository::delete);
+        
+        // Generate new OTP
+        String otp = String.format("%06d", new java.util.Random().nextInt(999999));
+        com.exam.online.entity.EmailVerificationToken token = new com.exam.online.entity.EmailVerificationToken();
+        token.setUser(user);
+        token.setOtp(otp);
+        token.setExpiryDate(java.time.LocalDateTime.now().plusMinutes(10));
+        token.setUsed(false);
+        tokenRepository.save(token);
+        
+        // Send email
+        emailService.sendVerificationEmail(user.getEmail(), otp);
+        System.out.println("========================================");
+        System.out.println("NEW OTP GENERATED FOR: " + user.getEmail());
+        System.out.println("OTP CODE: " + otp);
+        System.out.println("EXPIRES AT: " + token.getExpiryDate());
+        System.out.println("========================================");
     }
 }

@@ -9,6 +9,7 @@ import com.exam.online.service.QuestionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -83,10 +84,12 @@ public class QuestionServiceImpl implements QuestionService {
 
     @Override
     public List<QuestionDTO> getQuestionsByExam(Integer examId) {
-        return questionRepository.findByExamExamIdAndIsActive(examId, true)
+        List<QuestionDTO> questions = questionRepository.findByExamExamIdAndIsActive(examId, true)
                 .stream()
                 .map(this::mapToDTO)
                 .collect(Collectors.toList());
+        Collections.shuffle(questions);
+        return questions;
     }
 
     @Override
@@ -112,16 +115,34 @@ public class QuestionServiceImpl implements QuestionService {
     }
 
     private QuestionDTO mapToDTO(Question question) {
+        // Shuffle options randomly
+        List<String> options = new java.util.ArrayList<>();
+        options.add(question.getOptionA());
+        options.add(question.getOptionB());
+        options.add(question.getOptionC());
+        options.add(question.getOptionD());
+        Collections.shuffle(options);
+        
+        // Find new position of correct answer
+        String correctAnswer = question.getCorrectAnswer();
+        String newCorrectAnswer = "A";
+        for (int i = 0; i < options.size(); i++) {
+            if (options.get(i).equals(correctAnswer)) {
+                newCorrectAnswer = String.valueOf((char)('A' + i));
+                break;
+            }
+        }
+        
         return QuestionDTO.builder()
                 .questionId(question.getQuestionId())
                 .examId(question.getExam().getExamId())
                 .questionText(question.getQuestionText())
                 .questionType(question.getQuestionType().toString())
-                .optionA(question.getOptionA())
-                .optionB(question.getOptionB())
-                .optionC(question.getOptionC())
-                .optionD(question.getOptionD())
-                .correctAnswer(question.getCorrectAnswer())
+                .optionA(options.get(0))
+                .optionB(options.get(1))
+                .optionC(options.get(2))
+                .optionD(options.get(3))
+                .correctAnswer(newCorrectAnswer)
                 .marks(question.getMarks())
                 .difficultyLevel(question.getDifficultyLevel().toString())
                 .questionNumber(question.getQuestionNumber())

@@ -10,6 +10,7 @@ import com.exam.online.entity.User;
 import com.exam.online.repository.ExamRepository;
 import com.exam.online.repository.QuestionBankRepository;
 import com.exam.online.repository.UserRepository;
+import com.exam.online.service.EmailService;
 import com.exam.online.service.ExamService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -36,6 +37,9 @@ public class ExamServiceImpl implements ExamService {
     
     @Autowired
     private QuestionBankRepository questionBankRepository;
+    
+    @Autowired
+    private EmailService emailService;
 
     @Override
     public ExamDTO createExam(ExamDTO examDTO) {
@@ -126,6 +130,9 @@ public class ExamServiceImpl implements ExamService {
                 .orElseThrow(() -> new RuntimeException("Exam not found"));
         exam.setIsPublished(true);
         examRepository.save(exam);
+        
+        // Send email notifications to all students
+        notifyStudentsAboutNewExam(exam);
     }
 
     @Override
@@ -225,6 +232,10 @@ public class ExamServiceImpl implements ExamService {
 
         exam.setIsPublished(true);
         Exam updatedExam = examRepository.save(exam);
+        
+        // Send email notifications to all students
+        notifyStudentsAboutNewExam(updatedExam);
+        
         return mapToDTO(updatedExam);
     }
 
@@ -326,14 +337,14 @@ public class ExamServiceImpl implements ExamService {
         List<Question> questions = bankQuestions.stream().map(bq -> Question.builder()
                 .exam(savedExam)
                 .questionText(bq.getQuestionText())
-                .questionType(bq.getQuestionType())
+                .questionType(Question.QuestionType.valueOf(bq.getQuestionType().name()))
                 .optionA(bq.getOptionA())
                 .optionB(bq.getOptionB())
                 .optionC(bq.getOptionC())
                 .optionD(bq.getOptionD())
                 .correctAnswer(bq.getCorrectAnswer())
                 .marks(bq.getMarks())
-                .difficultyLevel(bq.getDifficultyLevel())
+                .difficultyLevel(Question.DifficultyLevel.valueOf(bq.getDifficultyLevel().name()))
                 .language(bq.getLanguage())
                 .topic(bq.getTopic())
                 .explanation(bq.getExplanation())
@@ -382,5 +393,70 @@ public class ExamServiceImpl implements ExamService {
                 .questionNumber(q.getQuestionNumber())
                 .isActive(q.getIsActive())
                 .build();
+    }
+    
+    private void notifyStudentsAboutNewExam(Exam exam) {
+        try {
+            // Get all students
+            List<User> students = userRepository.findByRoleRoleName("STUDENT");
+            
+            String subject = "New Exam Published: " + exam.getExamName();
+            String body = buildExamNotificationEmail(exam);
+            
+            // Send email to each student
+            for (User student : students) {
+                try {
+                    emailService.sendReminderEmail(student.getEmail(), subject, body);
+                } catch (Exception e) {
+                    System.err.println("Failed to send email to: " + student.getEmail());
+                }
+            }
+            
+            System.out.println("Sent exam notification to " + students.size() + " students");
+        } catch (Exception e) {
+            System.err.println("Error sending exam notifications: " + e.getMessage());
+        }
+    }
+    
+    private String buildExamNotificationEmail(Exam exam) {
+        StringBuilder html = new StringBuilder();
+        html.append("<html><body style='font-family: Arial, sans-serif;'>");
+        html.append("<div style='max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 10px;'>");
+        html.append("<h2 style='color: #4CAF50;'>New Exam Available!</h2>");
+        html.append("<p>A new exam has been published and is now available for you to take.</p>");
+        html.append("<div style='background-color: #f9f9f9; padding: 15px; border-radius: 5px; margin: 20px 0;'>");
+        html.append("<h3 style='margin-top: 0; color: #333;'>").append(exam.getExamName()).append("</h3>");
+        
+        if (exam.getDescription() != null) {
+            html.append("<p><strong>Description:</strong> ").append(exam.getDescription()).append("</p>");
+        }
+        
+        html.append("<p><strong>Subject:</strong> ").append(exam.getSubject() != null ? exam.getSubject() : "General").append("</p>");
+        html.append("<p><strong>Total Questions:</strong> ").append(exam.getTotalQuestions()).append("</p>");
+        html.append("<p><strong>Duration:</strong> ").append(exam.getDurationMinutes()).append(" minutes</p>");
+        html.append("<p><strong>Total Marks:</strong> ").append(exam.getTotalMarks()).append("</p>");
+        html.append("<p><strong>Passing Percentage:</strong> ").append(exam.getPassingPercentage()).append("%</p>");
+        
+        if (exam.getStartDate() != null) {
+            html.append("<p><strong>Start Date:</strong> ").append(exam.getStartDate()).append("</p>");
+        }
+        if (exam.getEndDate() != null) {
+            html.append("<p><strong>End Date:</strong> ").append(exam.getEndDate()).append("</p>");
+        }
+        
+        html.append("</div>");
+        html.append("<p style='text-align: center;'>");
+        html.append("<a href='http://localhost:8081/student/dashboard' ");
+        html.append("style='display: inline-block; padding: 12px 30px; background-color: #4CAF50; color: white; ");
+        html.append("text-decoration: none; border-radius: 5px; font-weight: bold;'>");
+        html.append("View Exam</a>");
+        html.append("</p>");
+        html.append("<p style='color: #666; font-size: 12px; margin-top: 30px;'>");
+        html.append("This is an automated notification from the Online Exam System.");
+        html.append("</p>");
+        html.append("</div>");
+        html.append("</body></html>");
+        
+        return html.toString();
     }
 }

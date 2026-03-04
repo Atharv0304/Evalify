@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Batch API Test - Minimal</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        input, textarea { display: block; margin: 10px 0; padding: 8px; width: 300px; }
+        button { padding: 10px 20px; background: #4CAF50; color: white; border: none; cursor: pointer; }
+        pre { background: #f4f4f4; padding: 15px; border-radius: 5px; overflow-x: auto; }
+        .error { color: red; }
+        .success { color: green; }
+    </style>
+</head>
+<body>
+    <h1>Batch Creation API Test</h1>
+    
+    <form id="testForm">
+        <label>Batch Name:</label>
+        <input type="text" id="batchName" value="Test Batch 123" required>
+        
+        <label>Batch Password:</label>
+        <input type="text" id="batchPassword" value="password123" required>
+        
+        <label>Description:</label>
+        <textarea id="description">Test description</textarea>
+        
+        <label>Student Emails (comma separated):</label>
+        <input type="text" id="emails" value="student1@test.com,student2@test.com">
+        
+        <button type="submit">Send Request</button>
+    </form>
+    
+    <h2>Request Payload:</h2>
+    <pre id="requestPayload"></pre>
+    
+    <h2>Response:</h2>
+    <pre id="response"></pre>
+
+    <script>
+        document.getElementById('testForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const batchName = document.getElementById('batchName').value;
+            const batchPassword = document.getElementById('batchPassword').value;
+            const description = document.getElementById('description').value;
+            const emailsInput = document.getElementById('emails').value;
+            const studentEmails = emailsInput.split(',').map(e => e.trim()).filter(e => e);
+            
+            const payload = {
+                batchName: batchName,
+                batchPassword: batchPassword,
+                description: description,
+                studentEmails: studentEmails
+            };
+            
+            document.getElementById('requestPayload').textContent = JSON.stringify(payload, null, 2);
+            
+            console.log('Sending request...');
+            console.log('Payload:', payload);
+            console.log('batchPassword value:', batchPassword);
+            console.log('batchPassword length:', batchPassword.length);
+            console.log('batchPassword type:', typeof batchPassword);
+            
+            try {
+                const response = await fetch('http://localhost:9999/api/batch/create', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+                
+                const result = await response.json();
+                
+                document.getElementById('response').innerHTML = 
+                    `<strong>Status:</strong> ${response.status} ${response.statusText}\n\n` +
+                    `<strong>Body:</strong>\n${JSON.stringify(result, null, 2)}`;
+                
+                if (response.ok) {
+                    document.getElementById('response').className = 'success';
+                } else {
+                    document.getElementById('response').className = 'error';
+                }
+                
+                console.log('Response:', result);
+                
+            } catch (error) {
+                document.getElementById('response').textContent = 'Error: ' + error.message;
+                document.getElementById('response').className = 'error';
+                console.error('Error:', error);
+            }
+        });
+    </script>
+</body>
+</html>

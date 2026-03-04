@@ -2,6 +2,7 @@ package com.exam.online.controller;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 public class ViewController {
@@ -119,5 +120,20 @@ public class ViewController {
     @GetMapping("/creator/create-batch")
     public String createBatch() {
         return "creator-create-batch";
+    }
+
+    @GetMapping("/batch-delete-otp")
+    public String batchDeleteOtp() {
+        return "batch-delete-otp";
+    }
+
+    @GetMapping("/batch-join")
+    public String batchJoin() {
+        return "batch-join";
+    }
+
+    @GetMapping("/api/batch/join")
+    public String batchJoinRedirect(@RequestParam Integer batchId) {
+        return "redirect:/batch-join?batchId=" + batchId;
     }
 }

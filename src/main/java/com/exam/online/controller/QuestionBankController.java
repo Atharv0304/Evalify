@@ -1,71 +1,151 @@
 package com.exam.online.controller;
 
+import com.exam.online.dto.ApiResponse;
 import com.exam.online.dto.QuestionBankDTO;
-import com.exam.online.entity.QuestionBank;
-import com.exam.online.entity.User;
-import com.exam.online.repository.UserRepository;
+import com.exam.online.entity.QuestionBank.QuestionType;
+import com.exam.online.entity.QuestionBank.DifficultyLevel;
 import com.exam.online.service.QuestionBankService;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/question-bank")
-@RequiredArgsConstructor
+@CrossOrigin(origins = "*")
 public class QuestionBankController {
-    private final QuestionBankService questionBankService;
-    private final UserRepository userRepository;
 
-    @PostMapping
-    public ResponseEntity<?> addQuestion(@RequestBody QuestionBankDTO dto, Authentication auth) {
-        User user = userRepository.findByUsername(auth.getName())
-            .orElseThrow(() -> new RuntimeException("User not found"));
-        
-        QuestionBank questionBank = QuestionBank.builder()
-            .creatorId(user.getUserId())
-            .language(dto.getLanguage())
-            .questionText(dto.getQuestionText())
-            .questionType(com.exam.online.entity.Question.QuestionType.MULTIPLE_CHOICE)
-            .optionA(dto.getOptionA())
-            .optionB(dto.getOptionB())
-            .optionC(dto.getOptionC())
-            .optionD(dto.getOptionD())
-            .correctAnswer(dto.getCorrectAnswer())
-            .marks(dto.getMarks())
-            .build();
-        
-        QuestionBank saved = questionBankService.addQuestion(questionBank);
-        return ResponseEntity.ok(Map.of("message", "Question added", "questionBankId", saved.getQuestionBankId()));
+    @Autowired
+    private QuestionBankService questionBankService;
+
+    @GetMapping
+    @PreAuthorize("hasRole('CREATOR')")
+    public ResponseEntity<?> getAllQuestions() {
+        List<QuestionBankDTO> questions = questionBankService.getAllQuestions();
+        return ResponseEntity.ok(ApiResponse.builder()
+                .success(true)
+                .message("Questions retrieved successfully")
+                .data(questions)
+                .build());
+    }
+
+    @GetMapping("/type/{type}")
+    @PreAuthorize("hasRole('CREATOR')")
+    public ResponseEntity<?> getQuestionsByType(@PathVariable String type) {
+        List<QuestionBankDTO> questions = questionBankService.getQuestionsByType(QuestionType.valueOf(type));
+        return ResponseEntity.ok(ApiResponse.builder()
+                .success(true)
+                .message("Questions retrieved successfully")
+                .data(questions)
+                .build());
+    }
+
+    @GetMapping("/difficulty/{difficulty}")
+    @PreAuthorize("hasRole('CREATOR')")
+    public ResponseEntity<?> getQuestionsByDifficulty(@PathVariable String difficulty) {
+        List<QuestionBankDTO> questions = questionBankService.getQuestionsByDifficulty(DifficultyLevel.valueOf(difficulty));
+        return ResponseEntity.ok(ApiResponse.builder()
+                .success(true)
+                .message("Questions retrieved successfully")
+                .data(questions)
+                .build());
+    }
+
+    @GetMapping("/topic/{topic}")
+    @PreAuthorize("hasRole('CREATOR')")
+    public ResponseEntity<?> getQuestionsByTopic(@PathVariable String topic) {
+        List<QuestionBankDTO> questions = questionBankService.getQuestionsByTopic(topic);
+        return ResponseEntity.ok(ApiResponse.builder()
+                .success(true)
+                .message("Questions retrieved successfully")
+                .data(questions)
+                .build());
+    }
+
+    @GetMapping("/topics")
+    @PreAuthorize("hasRole('CREATOR')")
+    public ResponseEntity<?> getAllTopics() {
+        List<String> topics = questionBankService.getAllTopics();
+        return ResponseEntity.ok(ApiResponse.builder()
+                .success(true)
+                .message("Topics retrieved successfully")
+                .data(topics)
+                .build());
+    }
+
+    @GetMapping("/languages")
+    @PreAuthorize("hasRole('CREATOR')")
+    public ResponseEntity<?> getAllLanguages() {
+        List<String> languages = questionBankService.getAllLanguages();
+        return ResponseEntity.ok(ApiResponse.builder()
+                .success(true)
+                .message("Languages retrieved successfully")
+                .data(languages)
+                .build());
     }
 
     @GetMapping("/language/{language}")
-    public ResponseEntity<?> getQuestions(@PathVariable String language, Authentication auth) {
-        try {
-            User user = userRepository.findByUsername(auth.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
-            
-            List<QuestionBank> questions = questionBankService.getQuestionsByLanguage(user.getUserId(), language);
-            return ResponseEntity.ok(questions);
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage(), "questions", List.of()));
+    @PreAuthorize("hasRole('CREATOR')")
+    public ResponseEntity<?> getQuestionsByLanguage(@PathVariable String language) {
+        List<QuestionBankDTO> questions = questionBankService.getQuestionsByLanguage(language);
+        return ResponseEntity.ok(ApiResponse.builder()
+                .success(true)
+                .message("Questions retrieved successfully")
+                .data(questions)
+                .build());
+    }
+
+    @GetMapping("/random")
+    @PreAuthorize("hasRole('CREATOR')")
+    public ResponseEntity<?> getRandomQuestions(@RequestParam int count) {
+        List<QuestionBankDTO> questions = questionBankService.getRandomQuestions(count);
+        return ResponseEntity.ok(ApiResponse.builder()
+                .success(true)
+                .message("Random questions retrieved successfully")
+                .data(questions)
+                .build());
+    }
+
+    @GetMapping("/random/type/{type}")
+    @PreAuthorize("hasRole('CREATOR')")
+    public ResponseEntity<?> getRandomQuestionsByType(@PathVariable String type, @RequestParam int count) {
+        List<QuestionBankDTO> questions = questionBankService.getRandomQuestionsByType(QuestionType.valueOf(type), count);
+        return ResponseEntity.ok(ApiResponse.builder()
+                .success(true)
+                .message("Random questions retrieved successfully")
+                .data(questions)
+                .build());
+    }
+
+    @PostMapping
+    @PreAuthorize("hasRole('CREATOR')")
+    public ResponseEntity<?> createQuestion(@RequestBody QuestionBankDTO dto) {
+        QuestionBankDTO created = questionBankService.createQuestion(dto);
+        return ResponseEntity.ok(ApiResponse.builder()
+                .success(true)
+                .message("Question created successfully")
+                .data(created)
+                .build());
+    }
+
+    @PostMapping("/bulk")
+    @PreAuthorize("hasRole('CREATOR')")
+    public ResponseEntity<?> bulkCreateQuestions(@RequestBody List<QuestionBankDTO> questions) {
+        int count = 0;
+        for (QuestionBankDTO dto : questions) {
+            try {
+                questionBankService.createQuestion(dto);
+                count++;
+            } catch (Exception e) {
+                System.err.println("Failed to create question: " + e.getMessage());
+            }
         }
-    }
-
-    @GetMapping("/count/{language}")
-    public ResponseEntity<?> getCount(@PathVariable String language, Authentication auth) {
-        User user = userRepository.findByUsername(auth.getName())
-            .orElseThrow(() -> new RuntimeException("User not found"));
-        
-        Long count = questionBankService.getQuestionCount(user.getUserId(), language);
-        return ResponseEntity.ok(Map.of("language", language, "count", count, "remaining", 100 - count));
-    }
-
-    @DeleteMapping("/{questionBankId}")
-    public ResponseEntity<?> deleteQuestion(@PathVariable Integer questionBankId) {
-        questionBankService.deleteQuestion(questionBankId);
-        return ResponseEntity.ok(Map.of("message", "Question deleted"));
+        return ResponseEntity.ok(ApiResponse.builder()
+                .success(true)
+                .message(count + " questions created successfully")
+                .data(count)
+                .build());
     }
 }

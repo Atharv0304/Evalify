@@ -24,6 +24,56 @@ public class StudentController {
     @Autowired
     private StudentInvitationService invitationService;
     
+    @Autowired
+    private com.exam.online.service.PracticeTestService practiceTestService;
+    
+    /**
+     * Get student dashboard data
+     */
+    @GetMapping("/dashboard")
+    public ResponseEntity<?> getDashboard() {
+        String studentEmail = getStudentEmail();
+        
+        // Get practice history
+        List<Map<String, Object>> practiceHistory = practiceTestService.getPracticeHistory(studentEmail);
+        
+        // Calculate stats
+        int totalAttempted = practiceHistory.size();
+        int totalScore = practiceHistory.stream()
+            .mapToInt(p -> Integer.parseInt(p.get("score").toString()))
+            .sum();
+        int totalMarks = practiceHistory.stream()
+            .mapToInt(p -> Integer.parseInt(p.get("totalMarks").toString()))
+            .sum();
+        double accuracy = totalMarks > 0 ? (totalScore * 100.0 / totalMarks) : 0;
+        
+        Map<String, Object> dashboard = Map.of(
+            "profile", Map.of("email", studentEmail, "username", studentEmail.split("@")[0]),
+            "progressSummary", Map.of(
+                "totalQuestionsAttempted", totalAttempted,
+                "overallAccuracy", accuracy,
+                "testsCompleted", totalAttempted,
+                "totalTimeSpent", 0
+            ),
+            "recentTests", practiceHistory.stream().limit(5).map(p -> Map.of(
+                "testName", p.get("language") + " - " + p.get("topic"),
+                "completedAt", p.get("completedAt"),
+                "score", p.get("score"),
+                "totalMarks", p.get("totalMarks"),
+                "percentage", Double.parseDouble(p.get("percentage").toString()),
+                "status", Double.parseDouble(p.get("percentage").toString()) >= 40 ? "PASS" : "FAIL"
+            )).toList()
+        );
+        
+        return ResponseEntity.ok(
+            ApiResponse.builder()
+                .success(true)
+                .message("Dashboard loaded successfully")
+                .data(dashboard)
+                .build()
+        );
+    }
+    
     /**
      * Get all invitations for the logged-in student
      * Returns exams they have been invited to

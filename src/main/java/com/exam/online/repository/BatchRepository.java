@@ -12,5 +12,6 @@ public interface BatchRepository extends JpaRepository<Batch, Integer> {
     List<Batch> findByCreatorIdAndIsActiveTrue(Integer creatorId);
     Optional<Batch> findByBatchCode(String batchCode);
     boolean existsByBatchCode(String batchCode);
+    boolean existsByBatchNameAndCreatorId(String batchName, Integer creatorId);
     List<Batch> findByIsActiveTrue();
 }

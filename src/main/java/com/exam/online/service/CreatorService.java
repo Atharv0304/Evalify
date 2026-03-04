@@ -27,8 +27,8 @@ public class CreatorService {
     @Value("${spring.mail.username}")
     private String fromEmail;
 
-    @Value("${app.frontend.url}")
-    private String frontendUrl;
+    @Value("${server.port:9999}")
+    private String serverPort;
 
     @Transactional
     public VerificationResponse registerCreator(CreatorRegistrationRequest request) {
@@ -75,11 +75,21 @@ public class CreatorService {
 
     @Transactional
     public VerificationResponse verifyEmail(String token) {
+        System.out.println("========================================");
+        System.out.println("CREATOR EMAIL VERIFICATION ATTEMPT");
+        System.out.println("Token: " + token);
+        
         Creator creator = creatorRepository.findByVerificationToken(token)
                 .orElseThrow(() -> new RuntimeException("Invalid verification token"));
 
+        System.out.println("Creator found: " + creator.getEmail());
+        System.out.println("Token expiry: " + creator.getTokenExpiry());
+        System.out.println("Current time: " + LocalDateTime.now());
+        
         // Check if token expired
         if (creator.getTokenExpiry().isBefore(LocalDateTime.now())) {
+            System.out.println("Token EXPIRED!");
+            System.out.println("========================================");
             throw new RuntimeException("Verification token has expired");
         }
 
@@ -88,6 +98,9 @@ public class CreatorService {
         creator.setVerificationToken(null);
         creator.setTokenExpiry(null);
         creatorRepository.save(creator);
+        
+        System.out.println("Creator verified successfully!");
+        System.out.println("========================================");
 
         return VerificationResponse.builder()
                 .success(true)
@@ -124,7 +137,7 @@ public class CreatorService {
     }
 
     private void sendVerificationEmail(String toEmail, String token) {
-        String verificationLink = frontendUrl + "/api/creator/verify?token=" + token;
+        String verificationLink = "http://localhost:" + serverPort + "/api/creator/verify?token=" + token;
 
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(fromEmail);
@@ -137,5 +150,12 @@ public class CreatorService {
                 "If you didn't register for this account, please ignore this email.");
 
         mailSender.send(message);
+        
+        System.out.println("========================================");
+        System.out.println("CREATOR VERIFICATION EMAIL SENT");
+        System.out.println("Email: " + toEmail);
+        System.out.println("Verification Link: " + verificationLink);
+        System.out.println("Token: " + token);
+        System.out.println("========================================");
     }
 }

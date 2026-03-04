@@ -267,54 +267,32 @@
 
     <script>
         let sessionId = sessionStorage.getItem('practiceSessionId');
+        let questions = JSON.parse(sessionStorage.getItem('practiceQuestions') || '[]');
         let currentIndex = 0;
-        let totalQuestions = parseInt(sessionStorage.getItem('totalQuestions'));
+        let totalQuestions = questions.length;
         let selectedAnswer = null;
         let correctAnswers = 0;
         let wrongAnswers = 0;
-        let currentQuestion = null;
+        let userAnswers = {};
         
         document.addEventListener('DOMContentLoaded', function() {
-            if (!sessionId) {
+            if (!sessionId || questions.length === 0) {
                 alert('No active practice session');
                 window.location.href = '/practice';
                 return;
             }
             
-            loadQuestion();
+            displayQuestion(currentIndex);
         });
         
-        async function loadQuestion() {
-            try {
-                const response = await fetch(`/api/practice/question/${sessionId}/${currentIndex}`, {
-                    headers: {
-                        'Authorization': 'Bearer ' + localStorage.getItem('token')
-                    }
-                });
-                
-                if (!response.ok) {
-                    throw new Error('Failed to load question');
-                }
-                
-                currentQuestion = await response.json();
-                displayQuestion(currentQuestion);
-            } catch (error) {
-                console.error('Error loading question:', error);
-                alert('Error loading question: ' + error.message);
-            }
-        }
-        
-        function displayQuestion(q) {
-            console.log('Question data:', q); // Debug log
+        function displayQuestion(index) {
+            const q = questions[index];
             
-            document.getElementById('currentQ').textContent = q.currentQuestion || 1;
-            document.getElementById('totalQ').textContent = q.totalQuestions || 10;
-            document.getElementById('languageBadge').textContent = q.language || 'N/A';
-            document.getElementById('topicBadge').textContent = q.topic || 'N/A';
-            document.getElementById('difficultyBadge').textContent = q.difficulty || 'N/A';
-            document.getElementById('questionText').textContent = q.questionText || 'Loading...';
+            document.getElementById('currentQ').textContent = index + 1;
+            document.getElementById('totalQ').textContent = totalQuestions;
+            document.getElementById('questionText').textContent = q.questionText;
             
-            const progress = (currentIndex / totalQuestions) * 100;
+            const progress = ((index + 1) / totalQuestions) * 100;
             document.getElementById('progressBar').style.width = progress + '%';
             document.getElementById('progressPercent').textContent = Math.round(progress) + '%';
             
@@ -322,16 +300,13 @@
             const container = document.getElementById('optionsContainer');
             container.innerHTML = '';
             
-            console.log('Options:', q.optionA, q.optionB, q.optionC, q.optionD); // Debug log
-            
             ['A', 'B', 'C', 'D'].forEach(option => {
                 const optionText = q['option' + option];
-                console.log(`Option ${option}:`, optionText); // Debug log
                 if (optionText && optionText.trim() !== '') {
                     const card = document.createElement('div');
                     card.className = 'option-card';
                     card.innerHTML = `<strong>${option}.</strong> ${optionText}`;
-                    card.onclick = () => selectOption(option, card);
+                    card.onclick = () => selectOption(optionText, card);
                     container.appendChild(card);
                 }
             });
@@ -339,14 +314,12 @@
             // Reset state
             selectedAnswer = null;
             document.getElementById('submitBtn').disabled = true;
-            document.getElementById('feedbackBox').style.display = 'none';
+            document.getElementById('submitBtn').style.display = 'inline-block';
             document.getElementById('nextBtn').style.display = 'none';
         }
         
-        function selectOption(option, cardElement) {
-            if (document.getElementById('feedbackBox').style.display === 'block') return;
-            
-            selectedAnswer = option;
+        function selectOption(answer, cardElement) {
+            selectedAnswer = answer;
             
             document.querySelectorAll('.option-card').forEach(card => {
                 card.classList.remove('selected');
@@ -356,101 +329,77 @@
             document.getElementById('submitBtn').disabled = false;
         }
         
-        async function submitAnswer() {
+        function submitAnswer() {
             if (!selectedAnswer) return;
             
-            document.getElementById('submitBtn').disabled = true;
-            
-            try {
-                const response = await fetch('/api/practice/check-answer', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': 'Bearer ' + localStorage.getItem('token')
-                    },
-                    body: JSON.stringify({
-                        sessionId: sessionId,
-                        questionIndex: currentIndex,
-                        userAnswer: selectedAnswer
-                    })
-                });
-                
-                if (!response.ok) {
-                    throw new Error('Failed to check answer');
-                }
-                
-                const result = await response.json();
-                showFeedback(result);
-            } catch (error) {
-                console.error('Error checking answer:', error);
-                alert('Error: ' + error.message);
-                document.getElementById('submitBtn').disabled = false;
-            }
-        }
-        
-        function showFeedback(result) {
-            const feedbackBox = document.getElementById('feedbackBox');
-            const options = document.querySelectorAll('.option-card');
-            
-            // Disable all options
-            options.forEach(card => card.classList.add('disabled'));
-            
-            // Highlight correct and wrong answers
-            options.forEach((card, index) => {
-                const option = ['A', 'B', 'C', 'D'][index];
-                if (option === result.correctAnswer) {
-                    card.classList.add('correct');
-                } else if (option === selectedAnswer && !result.correct) {
-                    card.classList.add('wrong');
-                }
-            });
+            const q = questions[currentIndex];
+            const correctAnswerText = getCorrectAnswerText(q);
+            const isCorrect = selectedAnswer === correctAnswerText;
             
             // Update stats
-            if (result.correct) {
+            if (isCorrect) {
                 correctAnswers++;
-                feedbackBox.className = 'feedback-box correct';
-                document.getElementById('feedbackTitle').innerHTML = '<i class="fas fa-check-circle"></i> Correct!';
-                document.getElementById('feedbackMessage').textContent = 'Great job! Your answer is correct.';
             } else {
                 wrongAnswers++;
-                feedbackBox.className = 'feedback-box wrong';
-                document.getElementById('feedbackTitle').innerHTML = '<i class="fas fa-times-circle"></i> Incorrect';
-                document.getElementById('feedbackMessage').textContent = `The correct answer is: ${result.correctAnswer}`;
             }
             
-            document.getElementById('explanationText').textContent = result.explanation;
-            feedbackBox.style.display = 'block';
+            const totalAnswered = correctAnswers + wrongAnswers;
+            const accuracy = totalAnswered > 0 ? ((correctAnswers / totalAnswered) * 100).toFixed(1) : 0;
             
-            // Update stats display
             document.getElementById('correctCount').textContent = correctAnswers;
             document.getElementById('wrongCount').textContent = wrongAnswers;
-            const accuracy = ((correctAnswers / (correctAnswers + wrongAnswers)) * 100).toFixed(1);
             document.getElementById('accuracy').textContent = accuracy + '%';
             
-            // Show next button or finish
-            if (result.hasNext) {
-                document.getElementById('nextBtn').style.display = 'inline-block';
-            } else {
-                document.getElementById('nextBtn').textContent = 'View Summary →';
-                document.getElementById('nextBtn').style.display = 'inline-block';
-            }
+            // Store answer
+            userAnswers['q' + currentIndex] = selectedAnswer;
+            
+            document.getElementById('submitBtn').style.display = 'none';
+            document.getElementById('nextBtn').style.display = 'inline-block';
+            
+            // Disable options
+            document.querySelectorAll('.option-card').forEach(card => {
+                card.style.pointerEvents = 'none';
+            });
+        }
+        
+        function getCorrectAnswerText(question) {
+            const correctLetter = question.correctAnswer || 'A';
+            return question['option' + correctLetter];
         }
         
         function nextQuestion() {
             currentIndex++;
             
             if (currentIndex >= totalQuestions) {
-                showSummary();
+                submitTest();
             } else {
-                loadQuestion();
+                displayQuestion(currentIndex);
             }
         }
         
-        function showSummary() {
-            sessionStorage.setItem('practiceCorrect', correctAnswers);
-            sessionStorage.setItem('practiceWrong', wrongAnswers);
-            sessionStorage.setItem('practiceTotal', totalQuestions);
-            window.location.href = '/practice/summary';
+        async function submitTest() {
+            try {
+                const response = await fetch(`/api/practice/submit/${sessionId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    },
+                    body: JSON.stringify(userAnswers)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    sessionStorage.setItem('practiceResult', JSON.stringify(result.data));
+                    window.location.href = '/practice/summary';
+                } else {
+                    alert('Error submitting test: ' + result.message);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error submitting test');
+            }
         }
     </script>
 </body>

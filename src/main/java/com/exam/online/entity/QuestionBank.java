@@ -15,19 +15,13 @@ public class QuestionBank {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer questionBankId;
 
-    @Column(name = "creator_id", nullable = false)
-    private Integer creatorId;
-
-    @Column(name = "language", nullable = false, length = 50)
-    private String language;
-
     @Column(name = "question_text", columnDefinition = "TEXT", nullable = false)
     private String questionText;
 
     @Column(name = "question_type")
     @Enumerated(EnumType.STRING)
     @Builder.Default
-    private Question.QuestionType questionType = Question.QuestionType.MULTIPLE_CHOICE;
+    private QuestionType questionType = QuestionType.MULTIPLE_CHOICE;
 
     @Column(name = "option_a", length = 500)
     private String optionA;
@@ -51,7 +45,10 @@ public class QuestionBank {
     @Column(name = "difficulty_level")
     @Enumerated(EnumType.STRING)
     @Builder.Default
-    private Question.DifficultyLevel difficultyLevel = Question.DifficultyLevel.MEDIUM;
+    private DifficultyLevel difficultyLevel = DifficultyLevel.MEDIUM;
+
+    @Column(name = "language", length = 50)
+    private String language;
 
     @Column(name = "topic", length = 100)
     private String topic;
@@ -78,5 +75,20 @@ public class QuestionBank {
     @PreUpdate
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
+    }
+
+    public enum QuestionType {
+        MULTIPLE_CHOICE,
+        TRUE_FALSE,
+        SHORT_ANSWER,
+        OUTPUT_BASED,
+        CODE_TRACE,
+        ERROR_IDENTIFICATION
+    }
+
+    public enum DifficultyLevel {
+        EASY,
+        MEDIUM,
+        HARD
     }
 }

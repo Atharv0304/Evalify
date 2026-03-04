@@ -1,6 +1,7 @@
 package com.exam.online.dto;
 
 import lombok.*;
+import java.time.LocalDateTime;
 
 @Data
 @NoArgsConstructor
@@ -15,5 +16,6 @@ public class BatchDTO {
     private String creatorName;
     private Boolean isActive;
     private Integer memberCount;
+    private LocalDateTime joinedAt;
     private String createdAt;
 }

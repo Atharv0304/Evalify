@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Batch Creation Diagnostic Test</title>
+    <style>
+        body { font-family: Arial; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #333; }
+        .test-section { margin: 20px 0; padding: 15px; background: #f9f9f9; border-left: 4px solid #4CAF50; }
+        button { padding: 12px 24px; background: #4CAF50; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; margin: 5px; }
+        button:hover { background: #45a049; }
+        pre { background: #2d2d2d; color: #f8f8f2; padding: 15px; border-radius: 5px; overflow-x: auto; }
+        .success { color: #4CAF50; font-weight: bold; }
+        .error { color: #f44336; font-weight: bold; }
+        input { padding: 10px; width: 100%; margin: 5px 0; border: 1px solid #ddd; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Batch Creation Diagnostic Test</h1>
+        
+        <div class="test-section">
+            <h2>Test 1: Debug Endpoint (No Validation)</h2>
+            <p>This sends to /api/test/batch-debug which has NO validation</p>
+            <button onclick="testDebugEndpoint()">Test Debug Endpoint</button>
+        </div>
+        
+        <div class="test-section">
+            <h2>Test 2: Actual Batch Creation Endpoint</h2>
+            <p>This sends to /api/batch/create with validation</p>
+            <button onclick="testActualEndpoint()">Test Actual Endpoint</button>
+        </div>
+        
+        <div class="test-section">
+            <h2>Test 3: Custom Input</h2>
+            <input type="text" id="customBatchName" placeholder="Batch Name" value="My Test Batch">
+            <input type="text" id="customPassword" placeholder="Password" value="test123456">
+            <input type="text" id="customEmail" placeholder="Email" value="test@example.com">
+            <button onclick="testCustomInput()">Test Custom Input</button>
+        </div>
+        
+        <h2>📊 Results:</h2>
+        <pre id="results">Waiting for test...</pre>
+    </div>
+
+    <script>
+        function log(message) {
+            const results = document.getElementById('results');
+            results.textContent += message + '\n';
+        }
+
+        function clearLog() {
+            document.getElementById('results').textContent = '';
+        }
+
+        async function testDebugEndpoint() {
+            clearLog();
+            log('=== TEST 1: DEBUG ENDPOINT ===\n');
+            
+            const payload = {
+                batchName: "Test Batch",
+                batchPassword: "password123",
+                description: "Test Description",
+                studentEmails: ["test@example.com"]
+            };
+            
+            log('Sending payload:');
+            log(JSON.stringify(payload, null, 2));
+            log('\n');
+            
+            try {
+                const response = await fetch('http://localhost:9999/api/test/batch-debug', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                log(`Response Status: ${response.status} ${response.statusText}`);
+                const result = await response.json();
+                log('\nResponse Body:');
+                log(JSON.stringify(result, null, 2));
+                
+                if (result.batchPasswordPresent) {
+                    log('\n✅ SUCCESS: batchPassword was received!');
+                    log(`Password value: "${result.batchPasswordValue}"`);
+                    log(`Password length: ${result.batchPasswordLength}`);
+                } else {
+                    log('\n❌ ERROR: batchPassword was NOT received!');
+                }
+            } catch (error) {
+                log('\n❌ ERROR: ' + error.message);
+            }
+        }
+
+        async function testActualEndpoint() {
+            clearLog();
+            log('=== TEST 2: ACTUAL BATCH ENDPOINT ===\n');
+            
+            const payload = {
+                batchName: "Test Batch",
+                batchPassword: "password123",
+                description: "Test Description",
+                studentEmails: ["test@example.com"]
+            };
+            
+            log('Sending payload:');
+            log(JSON.stringify(payload, null, 2));
+            log('\n');
+            
+            try {
+                const response = await fetch('http://localhost:9999/api/batch/create', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                log(`Response Status: ${response.status} ${response.statusText}`);
+                const result = await response.json();
+                log('\nResponse Body:');
+                log(JSON.stringify(result, null, 2));
+                
+                if (response.ok) {
+                    log('\n✅ SUCCESS: Batch created!');
+                } else {
+                    log('\n❌ ERROR: ' + (result.message || result.error || 'Unknown error'));
+                }
+            } catch (error) {
+                log('\n❌ ERROR: ' + error.message);
+            }
+        }
+
+        async function testCustomInput() {
+            clearLog();
+            log('=== TEST 3: CUSTOM INPUT ===\n');
+            
+            const batchName = document.getElementById('customBatchName').value;
+            const batchPassword = document.getElementById('customPassword').value;
+            const email = document.getElementById('customEmail').value;
+            
+            const payload = {
+                batchName: batchName,
+                batchPassword: batchPassword,
+                description: "Custom test",
+                studentEmails: [email]
+            };
+            
+            log('Input values:');
+            log(`Batch Name: "${batchName}"`);
+            log(`Password: "${batchPassword}"`);
+            log(`Password Length: ${batchPassword.length}`);
+            log(`Email: "${email}"`);
+            log('\nSending payload:');
+            log(JSON.stringify(payload, null, 2));
+            log('\n');
+            
+            try {
+                const response = await fetch('http://localhost:9999/api/batch/create', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                log(`Response Status: ${response.status} ${response.statusText}`);
+                const result = await response.json();
+                log('\nResponse Body:');
+                log(JSON.stringify(result, null, 2));
+                
+                if (response.ok) {
+                    log('\n✅ SUCCESS: Batch created!');
+                } else {
+                    log('\n❌ ERROR: ' + (result.message || result.error || 'Unknown error'));
+                }
+            } catch (error) {
+                log('\n❌ ERROR: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>

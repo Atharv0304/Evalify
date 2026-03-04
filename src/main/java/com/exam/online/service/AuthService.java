@@ -16,6 +16,7 @@ public interface AuthService {
     void register(RegisterRequest registerRequest);
     Integer registerAsCreator(InternalRegisterRequest registerRequest);
     void verifyOtp(String email, String otp);
+    void resendVerificationOtp(String email);
     UserDTO getCurrentUser();
     void logout();
     Boolean validateToken(String token);

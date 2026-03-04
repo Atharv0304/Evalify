@@ -307,6 +307,9 @@
 
             results.forEach(result => {
                 const isPassed = result.status === 'PASS';
+                const percentage = result.percentage || 0;
+                const performanceMsg = getPerformanceMessage(percentage);
+                
                 const card = `
                     <div class="result-card">
                         <div class="result-header">
@@ -315,9 +318,14 @@
                                 ${isPassed ? 'PASSED' : 'FAILED'}
                             </div>
                         </div>
+                        <div style="text-align: center; margin: 15px 0; padding: 15px; background: #f8f9fa; border-radius: 10px;">
+                            <div style="font-size: 18px; font-weight: bold; color: #2c3e50;">
+                                You scored ${result.obtainedMarks || 0}/${result.totalMarks || 0} – ${performanceMsg}
+                            </div>
+                        </div>
                         <div class="result-stats">
                             <div class="stat-item">
-                                <div class="stat-value">${result.percentage || 0}%</div>
+                                <div class="stat-value">${percentage}%</div>
                                 <div class="stat-label">Score</div>
                             </div>
                             <div class="stat-item">
@@ -337,6 +345,15 @@
                 `;
                 container.innerHTML += card;
             });
+        }
+        
+        function getPerformanceMessage(percentage) {
+            if (percentage >= 90) return '🎉 Excellent!';
+            if (percentage >= 80) return '👏 Great job!';
+            if (percentage >= 70) return '👍 Good job!';
+            if (percentage >= 60) return '😊 Well done!';
+            if (percentage >= 50) return '💪 Keep practicing!';
+            return '📚 Need more practice!';
         }
 
         function formatDate(dateString) {

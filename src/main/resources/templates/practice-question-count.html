@@ -221,15 +221,14 @@
             document.getElementById('loading').style.display = 'block';
             
             const requestData = {
-                practiceType: 'PROGRAMMING',
                 language: language,
-                topics: topics,
+                topic: topics[0], // Use first topic
                 difficulty: difficulty,
                 questionCount: selectedCount
             };
             
             try {
-                const response = await fetch('/api/practice/start', {
+                const response = await fetch('/api/practice/generate', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -241,8 +240,9 @@
                 const result = await response.json();
                 
                 if (result.success) {
-                    sessionStorage.setItem('practiceSessionId', result.sessionId);
-                    sessionStorage.setItem('totalQuestions', result.totalQuestions);
+                    sessionStorage.setItem('practiceSessionId', result.data.sessionId);
+                    sessionStorage.setItem('totalQuestions', result.data.totalQuestions);
+                    sessionStorage.setItem('practiceQuestions', JSON.stringify(result.data.questions));
                     window.location.href = '/practice/question/0';
                 } else {
                     alert(result.message || 'Failed to start practice session');
